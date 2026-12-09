@@ -4,9 +4,9 @@ import { siteUrl } from '@/lib/env'
 import { absoluteUrl, resolveImageUrl } from '@/lib/images'
 
 export const SITE_NAME = 'DUMB SIGNAL'
-export const SITE_TAGLINE = '乐评、动漫与电影的信号档案'
+export const SITE_TAGLINE = '私人影音档案馆 · 专辑、动漫与电影'
 export const SITE_DESCRIPTION =
-  'DUMB SIGNAL 是一个极简暗黑风格的影音内容社区：专辑乐评、动漫与电影，听见更深，评分更响。'
+  'DUMB SIGNAL 是一个克制、隽永的个人影音档案馆：收藏反复回听的专辑、动漫与电影，留下真诚的评分与注记。'
 
 export interface BuildMetadataInput {
   title: string

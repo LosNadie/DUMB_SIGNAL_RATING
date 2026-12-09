@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { Prisma } from '@prisma/client'
+import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
 
 import { prisma } from '@/lib/prisma'
@@ -58,7 +59,7 @@ function buildWhere(filters: ListFilters): Prisma.MovieWhereInput {
 
 export async function listMovies(filters: ListFilters): Promise<Paginated<MovieCard>> {
   const where = buildWhere(filters)
-  const [items, total] = await prisma.$transaction([
+  const [items, total] = await Promise.all([
     prisma.movie.findMany({
       where,
       select: movieCardSelect,
@@ -87,7 +88,7 @@ export async function listMovieSlugs(): Promise<{ slug: string; updatedAt: Date 
   })
 }
 
-export async function listMovieRegions(): Promise<string[]> {
+async function fetchMovieRegions(): Promise<string[]> {
   const rows = await prisma.movie.findMany({
     where: { status: 'PUBLISHED', region: { not: null } },
     select: { region: true },
@@ -96,3 +97,8 @@ export async function listMovieRegions(): Promise<string[]> {
   })
   return rows.map((row) => row.region).filter((region): region is string => Boolean(region))
 }
+
+export const listMovieRegions = unstable_cache(fetchMovieRegions, ['movie-regions'], {
+  revalidate: 300,
+  tags: ['movies'],
+})

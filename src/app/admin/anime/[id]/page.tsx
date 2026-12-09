@@ -23,7 +23,7 @@ export default async function EditAnimePage({
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl text-white">{anime.title}</h1>
+          <h1 className="font-display text-3xl font-bold text-signal-ink">{anime.title}</h1>
           <p className="mt-1 text-xs text-signal-dim">
             #{anime.id} · {anime.status === 'PUBLISHED' ? '已发布' : '草稿'} · {anime.studio}
           </p>

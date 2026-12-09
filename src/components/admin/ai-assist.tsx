@@ -64,8 +64,8 @@ export function AiAssist({ kind, onDraft }: AiAssistProps) {
   }
 
   return (
-    <section className="border border-signal-border p-4">
-      <p className="text-[0.62rem] uppercase tracking-[0.2em] text-signal-dim">AI 辅助</p>
+    <section className="rounded-2xl border border-signal-border bg-signal-panel p-5">
+      <p className="signal-label">AI 快速拉取与起草</p>
       <p className="mt-1 text-xs text-signal-muted">
         {kind === 'review'
           ? '从 Last.fm 拉取官方曲目，再由 DeepSeek 生成乐评草稿。'

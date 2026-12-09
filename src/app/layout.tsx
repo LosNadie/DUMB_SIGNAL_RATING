@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { Toaster } from 'sonner'
 
 import { cinzel, inter, playfair } from './fonts'
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from '@/lib/seo/metadata'
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
   authors: [{ name: SITE_NAME }],
-  keywords: ['乐评', '专辑', '动漫', '电影', '评分', 'DUMB SIGNAL'],
+  keywords: ['个人网站', '乐评', '专辑收藏', '动漫', '电影', '评分', 'DUMB SIGNAL'],
   openGraph: {
     type: 'website',
     siteName: SITE_NAME,
@@ -35,8 +36,8 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#000000',
-  colorScheme: 'dark',
+  themeColor: '#f5f3ee',
+  colorScheme: 'light',
   width: 'device-width',
   initialScale: 1,
 }
@@ -46,7 +47,20 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="zh-CN" className={`${playfair.variable} ${inter.variable} ${cinzel.variable}`}>
-      <body className="bg-signal-bg text-signal-fg antialiased">{children}</body>
+      <body className="bg-signal-bg text-signal-fg antialiased">
+        {children}
+        <Toaster
+          position="bottom-right"
+          toastOptions={{
+            style: {
+              background: '#151412',
+              color: '#f5f3ee',
+              border: '1px solid rgba(245,243,238,0.14)',
+              borderRadius: '10px',
+            },
+          }}
+        />
+      </body>
     </html>
   )
 }

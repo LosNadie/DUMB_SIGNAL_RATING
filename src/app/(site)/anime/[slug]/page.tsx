@@ -78,6 +78,7 @@ export default async function AnimeDetailPage({ params }: PageProps) {
       <ViewTracker type="anime" id={anime.id} />
 
       <DetailHero
+        accent="anime"
         eyebrow={`ANIME / ARCHIVE${anime.releaseDate ? ` / ${formatDate(anime.releaseDate).slice(0, 4)}` : ''}`}
         title={anime.title}
         subtitle={anime.studio}

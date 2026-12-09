@@ -1,5 +1,6 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import { useActionState, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -11,10 +12,21 @@ import {
 } from '@/actions/admin/content'
 import { AiAssist, type AiDraft } from '@/components/admin/ai-assist'
 import { ImageUploader } from '@/components/admin/image-uploader'
-import { RichEditor } from '@/components/admin/rich-editor'
 import { Button } from '@/components/ui/button'
 import { FieldError, Input, Label, Textarea } from '@/components/ui/input'
 import { GENRE_GROUP_LABELS, GENRES, type GenreGroup } from '@/lib/genres'
+
+const RichEditor = dynamic(
+  () => import('@/components/admin/rich-editor').then((mod) => mod.RichEditor),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[300px] border border-signal-border bg-signal-panel p-4 text-xs text-signal-dim">
+        编辑器加载中…
+      </div>
+    ),
+  },
+)
 
 export type ContentKind = 'review' | 'anime' | 'movie'
 
@@ -226,7 +238,7 @@ export function ContentForm({ kind, values }: { kind: ContentKind; values?: Cont
           <FieldError>{state.fieldErrors?.contentHtml}</FieldError>
         </section>
 
-        <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-signal-border bg-black/95 py-4 backdrop-blur">
+        <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-signal-border bg-signal-bg/95 py-4 backdrop-blur">
           <Button type="submit" disabled={pending} onClick={() => setStatus('PUBLISHED')}>
             {pending ? '保存中…' : '发布'}
           </Button>
@@ -239,16 +251,16 @@ export function ContentForm({ kind, values }: { kind: ContentKind; values?: Cont
             保存草稿
           </Button>
           {values?.id && (
-            <span className="text-[0.66rem] text-signal-dim">正在编辑 #{values.id}</span>
+            <span className="text-xs text-signal-dim">正在编辑 #{values.id}</span>
           )}
-          {state.error && <span className="text-xs text-red-400">{state.error}</span>}
+          {state.error && <span className="text-xs font-medium text-red-600">{state.error}</span>}
         </div>
       </form>
 
-      <aside className="space-y-6 lg:sticky lg:top-20 lg:self-start">
+      <aside className="space-y-5 lg:sticky lg:top-20 lg:self-start">
         <AiAssist kind={kind} onDraft={applyDraft} />
-        <div className="border border-signal-border p-4 text-xs leading-relaxed text-signal-dim">
-          <p className="text-[0.62rem] uppercase tracking-[0.2em] text-signal-muted">提示</p>
+        <div className="rounded-2xl border border-signal-ink/12 bg-white p-5 text-xs leading-relaxed text-signal-muted">
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-signal-ink">提示</p>
           <ul className="mt-2 space-y-1.5">
             <li>· AI 只会填充表单，不会直接保存。</li>
             <li>· 正文会在服务端再次清洗，iframe 仅允许 YouTube / B 站。</li>
@@ -284,14 +296,14 @@ function GenrePicker({
   }
 
   return (
-    <div className="space-y-3 border border-signal-border p-3">
+    <div className="space-y-3 rounded-xl border border-signal-ink/15 bg-white p-4">
       {selected.map((name) => (
         <input key={name} type="hidden" name="genres" value={name} />
       ))}
       <div className="max-h-56 space-y-3 overflow-y-auto pr-1">
         {groups.map(([group, items]) => (
           <div key={group}>
-            <p className="mb-1.5 text-[0.6rem] uppercase tracking-[0.16em] text-signal-dim">
+            <p className="mb-1.5 text-[0.66rem] font-bold uppercase tracking-[0.16em] text-signal-dim">
               {GENRE_GROUP_LABELS[group]}
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -304,8 +316,8 @@ function GenrePicker({
                     onClick={() => toggle(genre.name)}
                     className={
                       active
-                        ? 'border border-white bg-white px-2 py-0.5 text-[0.66rem] text-black'
-                        : 'border border-signal-border px-2 py-0.5 text-[0.66rem] text-signal-muted transition-colors hover:border-neutral-500 hover:text-white'
+                        ? 'cursor-pointer rounded-full bg-signal-ink px-3 py-1 text-xs font-medium text-[#fbf9f5]'
+                        : 'cursor-pointer rounded-full border border-signal-border bg-signal-bg/60 px-3 py-1 text-xs text-signal-muted transition-colors hover:border-signal-ink hover:text-signal-ink'
                     }
                   >
                     {genre.name}

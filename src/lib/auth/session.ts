@@ -2,8 +2,10 @@ import 'server-only'
 
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { cache } from 'react'
 
 import { isProduction } from '@/lib/env'
+import { isDbUnreachableError } from '@/lib/data/demo-fallback'
 import { prisma } from '@/lib/prisma'
 
 import {
@@ -30,24 +32,29 @@ export async function getSession(): Promise<SessionPayload | null> {
  * Middleware only verifies the signature; every privileged action calls this
  * so a disabled or deleted account cannot keep using an old token.
  */
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await getSession()
   if (!session) return null
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.userId },
-    select: { id: true, username: true, email: true, avatar: true, role: true, status: true },
-  })
-  if (!user || user.status !== 'ENABLED') return null
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: session.userId },
+      select: { id: true, username: true, email: true, avatar: true, role: true, status: true },
+    })
+    if (!user || user.status !== 'ENABLED') return null
 
-  return {
-    userId: user.id,
-    username: user.username,
-    email: user.email,
-    avatar: user.avatar,
-    role: user.role,
+    return {
+      userId: user.id,
+      username: user.username,
+      email: user.email,
+      avatar: user.avatar,
+      role: user.role,
+    }
+  } catch (error) {
+    if (isDbUnreachableError(error)) return null
+    throw error
   }
-}
+})
 
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser()

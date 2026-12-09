@@ -24,8 +24,8 @@ export default async function EditReviewPage({
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl text-white">
-            {review.album.title} <span className="text-signal-dim">/ {review.album.artist}</span>
+          <h1 className="font-display text-3xl font-bold text-signal-ink">
+            {review.album.title} <span className="text-signal-muted">/ {review.album.artist}</span>
           </h1>
           <p className="mt-1 text-xs text-signal-dim">
             #{review.id} · {review.status === 'PUBLISHED' ? '已发布' : '草稿'}

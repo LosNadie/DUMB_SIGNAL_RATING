@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { Prisma } from '@prisma/client'
+import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
 
 import { prisma } from '@/lib/prisma'
@@ -59,7 +60,7 @@ function buildWhere(filters: ListFilters): Prisma.AnimeWhereInput {
 
 export async function listAnime(filters: ListFilters): Promise<Paginated<AnimeCard>> {
   const where = buildWhere(filters)
-  const [items, total] = await prisma.$transaction([
+  const [items, total] = await Promise.all([
     prisma.anime.findMany({
       where,
       select: animeCardSelect,
@@ -88,7 +89,7 @@ export async function listAnimeSlugs(): Promise<{ slug: string; updatedAt: Date 
   })
 }
 
-export async function listAnimeYears(): Promise<number[]> {
+async function fetchAnimeYears(): Promise<number[]> {
   const rows = await prisma.$queryRaw<{ year: number }[]>`
     SELECT DISTINCT EXTRACT(YEAR FROM release_date)::int AS year
     FROM anime
@@ -97,3 +98,8 @@ export async function listAnimeYears(): Promise<number[]> {
   `
   return rows.map((row) => row.year)
 }
+
+export const listAnimeYears = unstable_cache(fetchAnimeYears, ['anime-years'], {
+  revalidate: 300,
+  tags: ['anime'],
+})

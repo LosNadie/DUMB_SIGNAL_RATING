@@ -25,10 +25,10 @@ export default async function AdminAnimePage({
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-2xl text-white">动漫管理</h1>
+        <h1 className="font-display text-3xl font-bold text-signal-ink">动漫管理</h1>
         <Link
           href="/admin/anime/new"
-          className="border border-white bg-white px-4 py-2 text-[0.68rem] uppercase tracking-[0.18em] text-black transition-colors hover:bg-neutral-300"
+          className="rounded-full bg-signal-ink px-5 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-[#fbf9f5] transition-colors hover:bg-accent-slate"
         >
           + 新建动漫
         </Link>
@@ -39,16 +39,16 @@ export default async function AdminAnimePage({
           name="q"
           defaultValue={q}
           placeholder="搜索作品或制作公司…"
-          className="h-9 w-full max-w-xs border border-signal-border bg-transparent px-3 text-sm text-white placeholder:text-signal-dim focus:border-white focus:outline-none"
+          className="h-10 w-full max-w-xs rounded-xl border border-signal-border bg-signal-panel-soft px-3.5 text-sm text-signal-ink placeholder:text-signal-dim focus:border-signal-ink focus:outline-none"
         />
         <button
           type="submit"
-          className="h-9 border border-signal-border px-4 text-[0.68rem] uppercase tracking-[0.16em] text-signal-muted hover:border-white hover:text-white"
+          className="h-10 cursor-pointer rounded-xl bg-signal-ink px-4 text-xs font-medium uppercase tracking-[0.16em] text-[#fbf9f5] hover:bg-[#2b2926]"
         >
           搜索
         </button>
         {q && (
-          <Link href="/admin/anime" className="flex items-center px-2 text-xs text-signal-dim hover:text-white">
+          <Link href="/admin/anime" className="flex items-center px-2 text-xs font-medium text-signal-muted hover:text-signal-ink">
             重置
           </Link>
         )}

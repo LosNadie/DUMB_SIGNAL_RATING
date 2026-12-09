@@ -1,46 +1,63 @@
+import { Plus, Search } from 'lucide-react'
 import Link from 'next/link'
 
 import type { CurrentUser } from '@/types/auth'
 
+import { SiteNav } from './site-nav'
 import { UserMenu } from './user-menu'
 
-const NAV = [
-  { href: '/music', label: 'MUSIC', zh: '音乐' },
-  { href: '/anime', label: 'ANIME', zh: '动漫' },
-  { href: '/movie', label: 'MOVIE', zh: '电影' },
-]
-
 export function SiteHeader({ user }: { user: CurrentUser | null }) {
+  const isCurator = user?.role === 'ADMIN' || user?.role === 'EDITOR'
+
   return (
-    <header className="sticky top-0 z-40 border-b border-signal-border bg-black/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-8 px-5 md:px-8">
-        <Link href="/" className="signal-logo text-lg text-white transition-opacity hover:opacity-70">
-          DUMB
+    <header className="sticky top-0 z-40 border-b border-signal-border/80 bg-signal-bg/92 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-4 px-5 md:gap-8 md:px-8">
+        <Link
+          href="/"
+          className="group flex shrink-0 items-center gap-3 transition-opacity hover:opacity-75"
+        >
+          {/* Minimalist aperture / signal colophon mark */}
+          <span
+            aria-hidden
+            className="flex size-7 items-center justify-center rounded-full border border-signal-ink/75"
+          >
+            <span className="size-2 rounded-full bg-accent-terracotta transition-transform duration-300 group-hover:scale-125" />
+          </span>
+          <span className="signal-logo text-sm font-medium text-signal-ink sm:text-[0.95rem]">
+            DUMB
+          </span>
         </Link>
 
-        <nav aria-label="主导航" className="hidden items-center gap-1 sm:flex">
-          {NAV.map((item, index) => (
-            <span key={item.href} className="flex items-center">
-              {index > 0 && <span className="px-2 text-neutral-700">/</span>}
-              <Link
-                href={item.href}
-                className="px-1 py-2 text-[0.72rem] uppercase tracking-[0.22em] text-signal-muted transition-colors hover:text-white"
-              >
-                {item.label}
-              </Link>
-            </span>
-          ))}
-        </nav>
+        <div className="hidden sm:block">
+          <SiteNav />
+        </div>
 
-        <div className="ml-auto flex items-center gap-4">
+        <div className="ml-auto flex items-center gap-2.5">
+          {isCurator && (
+            <Link
+              href="/admin"
+              className="hidden items-center gap-1.5 rounded-full border border-accent-terracotta/40 bg-accent-terracotta/8 px-3.5 py-1.5 text-xs font-medium text-accent-terracotta transition-colors hover:bg-accent-terracotta hover:text-[#fbf9f5] md:inline-flex"
+            >
+              <Plus className="size-3.5" />
+              收录
+            </Link>
+          )}
+
           <Link
             href="/search"
-            className="text-[0.72rem] uppercase tracking-[0.22em] text-signal-muted transition-colors hover:text-white"
+            aria-label="搜索"
+            className="inline-flex h-9 items-center gap-2 rounded-full border border-signal-border bg-signal-panel-soft px-3.5 text-xs text-signal-muted transition-colors hover:border-signal-ink/40 hover:text-signal-ink"
           >
-            搜索
+            <Search className="size-3.5" />
+            <span className="hidden sm:inline">搜索</span>
           </Link>
+
           <UserMenu user={user} />
         </div>
+      </div>
+
+      <div className="flex items-center justify-center border-t border-signal-border/70 px-4 py-2 sm:hidden">
+        <SiteNav />
       </div>
     </header>
   )

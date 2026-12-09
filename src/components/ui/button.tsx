@@ -4,25 +4,29 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from './cn'
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap text-xs uppercase tracking-[0.18em] transition-colors duration-200 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/60 [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap text-xs font-medium uppercase tracking-[0.16em] transition-all duration-200 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-ink/25 [&_svg]:size-4 [&_svg]:shrink-0 cursor-pointer',
   {
     variants: {
       variant: {
-        default: 'bg-white text-black hover:bg-neutral-300',
+        default:
+          'bg-signal-ink text-signal-bg hover:bg-[#2b2926] active:scale-[0.98]',
+        accent:
+          'bg-accent-terracotta text-[#fbf9f5] hover:bg-[#9c3e24] active:scale-[0.98]',
         outline:
-          'border border-signal-border bg-transparent text-signal-fg hover:border-white hover:bg-white hover:text-black',
-        ghost: 'bg-transparent text-signal-muted hover:text-white',
-        danger: 'border border-red-900/70 text-red-300 hover:bg-red-950 hover:text-red-100',
-        link: 'text-signal-fg underline underline-offset-4 decoration-neutral-700 hover:decoration-white',
+          'border border-signal-ink/20 bg-signal-panel-soft text-signal-ink hover:border-signal-ink hover:bg-signal-ink hover:text-signal-bg',
+        ghost: 'bg-transparent text-signal-muted hover:bg-signal-ink/5 hover:text-signal-ink',
+        danger:
+          'border border-red-300/80 bg-red-50/70 text-red-700 hover:bg-red-700 hover:text-white hover:border-red-700',
+        link: 'text-signal-ink underline underline-offset-4 decoration-signal-ink/30 hover:decoration-accent-terracotta hover:text-accent-terracotta',
       },
       size: {
-        sm: 'h-8 px-3',
+        sm: 'h-8 px-3.5',
         md: 'h-10 px-5',
-        lg: 'h-12 px-7 text-sm',
+        lg: 'h-12 px-7 text-xs',
         icon: 'size-9',
       },
       shape: {
-        default: 'rounded-[2px]',
+        default: 'rounded-lg',
         pill: 'rounded-full',
         square: 'rounded-none',
       },

@@ -82,8 +82,8 @@ export function RichEditor({ name, value, onChangeValue, placeholder }: RichEdit
   }
 
   return (
-    <div className="border border-signal-border bg-signal-panel focus-within:border-white/60">
-      <div className="flex flex-wrap items-center gap-1 border-b border-signal-border px-2 py-1.5">
+    <div className="overflow-hidden rounded-xl border border-signal-ink/15 bg-white focus-within:border-signal-ink">
+      <div className="flex flex-wrap items-center gap-1 border-b border-signal-border bg-signal-bg/60 px-2.5 py-2">
         <ToolbarButton active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()} label="B" />
         <ToolbarButton active={editor.isActive('italic')} onClick={() => editor.chain().focus().toggleItalic().run()} label="I" />
         <ToolbarButton active={editor.isActive('heading', { level: 2 })} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} label="H2" />
@@ -118,8 +118,10 @@ function ToolbarButton({
       type="button"
       onClick={onClick}
       className={cn(
-        'min-w-7 px-2 py-1 text-[0.7rem] transition-colors',
-        active ? 'bg-white text-black' : 'text-signal-muted hover:text-white',
+        'min-w-7 cursor-pointer rounded-md px-2 py-1 text-xs font-semibold transition-colors',
+        active
+          ? 'bg-signal-ink text-[#fbf9f5]'
+          : 'text-signal-muted hover:bg-signal-panel hover:text-signal-ink',
       )}
     >
       {label}

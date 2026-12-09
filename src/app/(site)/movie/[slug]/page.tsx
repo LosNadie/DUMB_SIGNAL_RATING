@@ -79,6 +79,7 @@ export default async function MovieDetailPage({ params }: PageProps) {
       <ViewTracker type="movie" id={movie.id} />
 
       <DetailHero
+        accent="movie"
         eyebrow={`MOVIE / ARCHIVE${movie.releaseDate ? ` / ${formatDate(movie.releaseDate).slice(0, 4)}` : ''}`}
         title={movie.title}
         subtitle={movie.director}

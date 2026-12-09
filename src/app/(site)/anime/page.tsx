@@ -52,9 +52,10 @@ export default async function AnimeListPage({
       />
 
       <CatalogHeader
-        label="Anime / Archive"
-        title="动漫"
-        description="在故事结束之后，我们才开始理解它。按年份与类型翻阅全部动漫记录。"
+        accent="anime"
+        label="02 · ANIME / ARCHIVE"
+        title="动漫与番剧"
+        description="在故事结束之后，我们才开始理解它。按年份、类型与评分翻阅动漫收藏。"
         count={total}
       />
 
@@ -86,6 +87,7 @@ export default async function AnimeListPage({
           {items.map((anime, index) => (
             <CoverCard
               key={anime.id}
+              accent="anime"
               href={`/anime/${anime.slug}`}
               title={anime.title}
               meta={anime.studio}

@@ -26,10 +26,6 @@ export interface CatalogFiltersProps {
   total: number
 }
 
-/**
- * A plain GET form so filtering works without JavaScript. Sort controls are
- * real links, which keeps every result set crawlable and shareable.
- */
 export function CatalogFilters({
   basePath,
   filters,
@@ -48,13 +44,13 @@ export function CatalogFilters({
   ] as const
 
   return (
-    <div className="border-y border-signal-border py-4">
+    <div className="rounded-2xl border border-signal-border bg-signal-panel-soft p-4">
       <form
         method="get"
         action={basePath}
         className="flex flex-col gap-3 md:flex-row md:items-center"
       >
-        <div className="flex flex-1 flex-wrap items-center gap-3">
+        <div className="flex flex-1 flex-wrap items-center gap-2.5">
           <label className="sr-only" htmlFor="catalog-q">
             搜索
           </label>
@@ -63,7 +59,7 @@ export function CatalogFilters({
             name="q"
             defaultValue={filters.q}
             placeholder={searchPlaceholder}
-            className="h-9 min-w-[12rem] flex-1 border border-signal-border bg-transparent px-3 text-sm text-white placeholder:text-signal-dim focus:border-white focus:outline-none md:max-w-xs"
+            className="h-10 min-w-[12rem] flex-1 rounded-xl border border-signal-border bg-signal-bg/65 px-3.5 text-sm text-signal-ink placeholder:text-signal-dim focus:border-signal-ink focus:bg-white focus:outline-none md:max-w-xs"
           />
 
           <label className="sr-only" htmlFor="catalog-genre">
@@ -73,7 +69,7 @@ export function CatalogFilters({
             id="catalog-genre"
             name="genre"
             defaultValue={filters.genre}
-            className="h-9 border border-signal-border bg-signal-panel px-2 text-sm text-white focus:border-white focus:outline-none"
+            className="h-10 rounded-xl border border-signal-border bg-signal-bg/65 px-3 text-sm text-signal-ink focus:border-signal-ink focus:bg-white focus:outline-none"
           >
             <option value="">{genreLabel}</option>
             {genres.map((genre) => (
@@ -92,7 +88,7 @@ export function CatalogFilters({
                 id={`catalog-${extra.name}`}
                 name={extra.name}
                 defaultValue={filters[extra.name]}
-                className="h-9 border border-signal-border bg-signal-panel px-2 text-sm text-white focus:border-white focus:outline-none"
+                className="h-10 rounded-xl border border-signal-border bg-signal-bg/65 px-3 text-sm text-signal-ink focus:border-signal-ink focus:bg-white focus:outline-none"
               >
                 <option value="">{extra.placeholder}</option>
                 {extra.options.map((option) => (
@@ -109,7 +105,7 @@ export function CatalogFilters({
 
           <button
             type="submit"
-            className="h-9 border border-white bg-white px-4 text-[0.7rem] uppercase tracking-[0.18em] text-black transition-colors hover:bg-neutral-300"
+            className="h-10 cursor-pointer rounded-xl bg-signal-ink px-5 text-xs font-medium uppercase tracking-[0.16em] text-[#fbf9f5] transition-colors hover:bg-[#2b2926]"
           >
             筛选
           </button>
@@ -117,18 +113,18 @@ export function CatalogFilters({
           {(filters.q || filters.genre || filters.year || filters.region) && (
             <Link
               href={basePath}
-              className="text-[0.7rem] uppercase tracking-[0.18em] text-signal-dim transition-colors hover:text-white"
+              className="rounded-xl px-3 py-2 text-xs font-medium text-signal-muted transition-colors hover:bg-signal-panel hover:text-signal-ink"
             >
               重置
             </Link>
           )}
         </div>
 
-        <div className="flex items-center gap-4">
-          <span className="hidden text-[0.68rem] uppercase tracking-[0.18em] text-signal-dim sm:inline">
+        <div className="flex items-center justify-between gap-3 md:justify-end">
+          <span className="hidden text-xs tabular-nums text-signal-dim sm:inline">
             {total} 条
           </span>
-          <div className="flex items-center gap-1" aria-label={sortLabel}>
+          <div className="flex items-center gap-1 rounded-xl bg-signal-bg p-1" aria-label={sortLabel}>
             {sortLinks.map((link) => {
               const active = filters.sort === link.sort && filters.order === link.order
               return (
@@ -140,10 +136,10 @@ export function CatalogFilters({
                   )}
                   aria-current={active ? 'true' : undefined}
                   className={cn(
-                    'px-2 py-1 text-[0.68rem] tracking-[0.12em] transition-colors',
+                    'rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors',
                     active
-                      ? 'text-white underline decoration-white/70 underline-offset-4'
-                      : 'text-signal-dim hover:text-white',
+                      ? 'bg-signal-ink text-[#fbf9f5]'
+                      : 'text-signal-muted hover:text-signal-ink',
                   )}
                 >
                   {link.label}

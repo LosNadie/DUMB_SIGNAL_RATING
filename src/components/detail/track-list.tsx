@@ -4,17 +4,26 @@ export function TrackList({ tracks, mvUrl }: { tracks: string[]; mvUrl?: string 
   if (!tracks.length && !mvUrl) return null
 
   return (
-    <section aria-labelledby="tracks-heading" className="mt-12 border-t border-signal-border pt-8">
-      <div className="flex items-baseline justify-between">
-        <h2 id="tracks-heading" className="text-[0.68rem] uppercase tracking-[0.24em] text-signal-muted">
-          曲目
-        </h2>
+    <section
+      aria-labelledby="tracks-heading"
+      className="mt-14 rounded-2xl border border-signal-border bg-signal-panel-soft p-6 md:p-8"
+    >
+      <div className="flex items-baseline justify-between gap-4">
+        <div className="flex items-center gap-2.5">
+          <span className="size-1.5 rounded-full bg-accent-terracotta" />
+          <h2
+            id="tracks-heading"
+            className="text-xs font-medium uppercase tracking-[0.22em] text-signal-muted"
+          >
+            Tracklist · 曲目表
+          </h2>
+        </div>
         {mvUrl && (
           <a
             href={mvUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[0.68rem] uppercase tracking-[0.18em] text-signal-dim underline underline-offset-4 transition-colors hover:text-white"
+            className="text-xs font-medium uppercase tracking-[0.16em] text-accent-terracotta underline underline-offset-4 transition-opacity hover:opacity-75"
           >
             观看 MV ↗
           </a>
@@ -25,17 +34,17 @@ export function TrackList({ tracks, mvUrl }: { tracks: string[]; mvUrl?: string 
         {tracks.map((track, index) => (
           <li
             key={`${track}-${index}`}
-            className="flex items-baseline gap-4 border-b border-signal-border/60 py-2.5 text-sm"
+            className="flex items-baseline gap-3.5 border-b border-signal-border/80 py-2.5 text-sm"
           >
-            <span className="w-6 shrink-0 text-right text-[0.68rem] tabular-nums text-signal-dim">
+            <span className="w-6 shrink-0 text-right text-xs tabular-nums text-signal-dim">
               {String(index + 1).padStart(2, '0')}
             </span>
-            <span className={isLeadTrack(track) ? 'text-white' : 'text-signal-fg/80'}>
+            <span className={isLeadTrack(track) ? 'font-medium text-signal-ink' : 'text-signal-muted'}>
               {cleanTrackName(track)}
             </span>
             {isLeadTrack(track) && (
-              <span className="ml-auto text-[0.6rem] uppercase tracking-[0.16em] text-signal-dim">
-                lead
+              <span className="ml-auto text-[0.6rem] font-medium uppercase tracking-[0.18em] text-accent-terracotta">
+                Lead
               </span>
             )}
           </li>

@@ -52,9 +52,10 @@ export default async function MovieListPage({
       />
 
       <CatalogHeader
-        label="Movie / Archive"
-        title="电影"
-        description="银幕上的另一种时间。按地区与类型检索全部电影评论。"
+        accent="movie"
+        label="03 · MOVIE / ARCHIVE"
+        title="电影与银幕"
+        description="银幕上的另一种时间。按地区、类型与评分检索我的电影收藏。"
         count={total}
       />
 
@@ -86,6 +87,7 @@ export default async function MovieListPage({
           {items.map((movie, index) => (
             <CoverCard
               key={movie.id}
+              accent="movie"
               href={`/movie/${movie.slug}`}
               title={movie.title}
               meta={movie.director}

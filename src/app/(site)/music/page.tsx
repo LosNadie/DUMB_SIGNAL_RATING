@@ -52,9 +52,10 @@ export default async function MusicListPage({
       />
 
       <CatalogHeader
-        label="Music / Review"
-        title="音乐乐评"
-        description="一张专辑，一段听觉经验。按时间或评分检索全部乐评。"
+        accent="music"
+        label="01 · MUSIC / REVIEW"
+        title="专辑与乐评"
+        description="一张专辑，一段听觉经验。按时间、风格或评分检索我的音乐收藏。"
         count={total}
       />
 
@@ -80,6 +81,7 @@ export default async function MusicListPage({
           {items.map((review, index) => (
             <CoverCard
               key={review.id}
+              accent="music"
               href={`/music/${review.slug}`}
               title={review.album.title}
               meta={review.album.artist}

@@ -4,10 +4,17 @@ const nextConfig: NextConfig = {
   // output: standalone (local verification)
   poweredByHeader: false,
   reactStrictMode: true,
+  compress: true,
+
+  experimental: {
+    optimizePackageImports: ['lucide-react'],
+  },
 
   images: {
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 60 * 60 * 24 * 30,
+    deviceSizes: [640, 750, 828, 1080, 1200, 1600],
+    imageSizes: [64, 128, 256, 384],
     remotePatterns: [
       { protocol: 'https', hostname: 'image.tmdb.org' },
       { protocol: 'https', hostname: 'lastfm.freetls.fastly.net' },

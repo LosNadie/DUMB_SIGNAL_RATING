@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { Prisma } from '@prisma/client'
+import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
 
 import { prisma } from '@/lib/prisma'
@@ -75,7 +76,7 @@ function buildWhere(filters: ListFilters): Prisma.ReviewWhereInput {
 
 export async function listReviews(filters: ListFilters): Promise<Paginated<ReviewCard>> {
   const where = buildWhere(filters)
-  const [items, total] = await prisma.$transaction([
+  const [items, total] = await Promise.all([
     prisma.review.findMany({
       where,
       select: reviewCardSelect,
@@ -114,7 +115,7 @@ export async function listReviewSlugs(): Promise<
   })
 }
 
-export async function listGenresForType(type: 'music' | 'anime' | 'movie') {
+async function fetchGenresForType(type: 'music' | 'anime' | 'movie') {
   const rows =
     type === 'music'
       ? await prisma.genre.findMany({
@@ -135,3 +136,8 @@ export async function listGenresForType(type: 'music' | 'anime' | 'movie') {
           })
   return rows
 }
+
+export const listGenresForType = unstable_cache(fetchGenresForType, ['genres-by-type'], {
+  revalidate: 300,
+  tags: ['reviews', 'anime', 'movies'],
+})

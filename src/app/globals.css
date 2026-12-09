@@ -1,29 +1,38 @@
 @import 'tailwindcss';
 
 /* ---------------------------------------------------------------------------
-   Design tokens — carried over from the Vue/Sass theme so the monochrome
-   identity stays intact while moving to Tailwind v4.
+   DUMB SIGNAL — Museum-Grade Editorial Personal Archive
+   Warm archival alabaster + deep espresso-charcoal exhibition bands +
+   restrained mineral pigments (terracotta, prussian slate, moss pine)
    --------------------------------------------------------------------------- */
 
 @theme inline {
-  --color-signal-bg: #000000;
-  --color-signal-panel: #0d0d0d;
-  --color-signal-panel-soft: #111111;
-  --color-signal-border: #222222;
-  --color-signal-border-strong: #3a3a3a;
-  --color-signal-fg: #ffffff;
-  --color-signal-muted: #888888;
-  --color-signal-dim: #555555;
+  --color-signal-bg: #f5f3ee;
+  --color-signal-panel: #ece8df;
+  --color-signal-panel-soft: #fbf9f5;
+  --color-signal-ink: #151412;
+  --color-signal-ink-soft: #1e1c19;
+  --color-signal-border: #dfd9ce;
+  --color-signal-border-strong: #151412;
+  --color-signal-fg: #171614;
+  --color-signal-muted: #5c5852;
+  --color-signal-dim: #8d877e;
 
-  --font-sans: var(--font-sans), 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui,
-    sans-serif;
-  --font-display: var(--font-display), 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  /* Restrained mineral accents — whispered, never loud */
+  --color-accent-terracotta: #b44a2d;
+  --color-accent-slate: #2e5382;
+  --color-accent-pine: #2e614b;
+  --color-accent-ochre: #9c7432;
+
+  --font-sans: var(--font-sans), 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    'Noto Sans SC', system-ui, sans-serif;
+  --font-display: var(--font-display), 'Songti SC', 'STSong', 'Noto Serif SC', Georgia, serif;
   --font-logo: var(--font-logo), Georgia, serif;
 
-  --radius-signal: 2px;
+  --radius-signal: 10px;
 
-  --animate-signal-fade: signal-fade 0.5s ease both;
-  --animate-signal-rise: signal-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-signal-fade: signal-fade 0.55s ease both;
+  --animate-signal-rise: signal-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes signal-fade {
@@ -46,81 +55,87 @@
   }
 }
 
-@keyframes signal-pulse {
-  0%,
-  100% {
-    opacity: 0.35;
+@keyframes signal-blur-in {
+  from {
+    opacity: 0;
+    filter: blur(7px);
+    transform: translateY(8px);
   }
-  50% {
-    opacity: 0.8;
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
   }
 }
 
 /* ---------------------------------------------------------------------------
-   Base
+   Base — strictly inside @layer base so Tailwind v4 utilities always win
    --------------------------------------------------------------------------- */
 
-* {
-  box-sizing: border-box;
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    background: var(--color-signal-bg);
+    color-scheme: light;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    background: var(--color-signal-bg);
+    color: var(--color-signal-fg);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background: var(--color-accent-terracotta);
+    color: #fbf9f5;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
 }
 
-html {
-  background: var(--color-signal-bg);
-  color-scheme: dark;
-  scroll-behavior: smooth;
-}
-
-body {
-  margin: 0;
-  min-height: 100svh;
-  background: var(--color-signal-bg);
-  color: var(--color-signal-fg);
-  font-family: var(--font-sans);
-  font-weight: 300;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-
-h1,
-h2,
-h3 {
-  font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.01em;
-}
-
-::selection {
-  background: #ffffff;
-  color: #000000;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-button,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-}
-
-/* Thin, monochrome scrollbar to match the previous look. */
+/* Understated archival scrollbar */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
 }
 ::-webkit-scrollbar-track {
-  background: #000;
+  background: #ece8df;
 }
 ::-webkit-scrollbar-thumb {
-  background: #222;
-  border: 2px solid #000;
+  background: #c7c0b3;
+  border: 2px solid #ece8df;
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #444;
+  background: #5c5852;
 }
 
 /* ---------------------------------------------------------------------------
@@ -129,92 +144,101 @@ textarea {
 
 @utility signal-logo {
   font-family: var(--font-logo);
-  letter-spacing: 0.32em;
+  letter-spacing: 0.28em;
   text-transform: uppercase;
 }
 
 @utility signal-label {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
+  font-weight: 500;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--color-signal-muted);
+  color: var(--color-signal-dim);
 }
 
-@utility signal-rule {
-  border: 0;
-  border-top: 1px solid var(--color-signal-border);
+@utility signal-grid-bg {
+  background-image: linear-gradient(to right, rgba(21, 20, 18, 0.048) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(21, 20, 18, 0.048) 1px, transparent 1px);
+  background-size: clamp(112px, 12vw, 180px) clamp(112px, 12vw, 180px);
 }
 
-/* Grain overlay used on the hero and detail pages. */
-@utility signal-grain {
-  position: relative;
+@utility signal-dark-grid-bg {
+  background-image: linear-gradient(to right, rgba(245, 243, 238, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(245, 243, 238, 0.045) 1px, transparent 1px);
+  background-size: 112px 112px;
 }
-@utility signal-grain-layer {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  opacity: 0.05;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+@utility signal-word-reveal {
+  animation: signal-blur-in 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@utility signal-pill-primary {
+  background: linear-gradient(180deg, #2a2824 0%, #171614 58%, #0f0e0d 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 10px 26px -10px rgba(21, 20, 18, 0.52);
 }
 
 /* ---------------------------------------------------------------------------
-   Article body (rendered from sanitized HTML)
+   Article body (editorial book typography on warm alabaster paper)
    --------------------------------------------------------------------------- */
 
 .prose-signal {
-  color: #d4d4d4;
-  font-size: 1rem;
-  line-height: 1.95;
+  color: #2b2926;
+  font-size: 1.04rem;
+  line-height: 2;
   word-break: break-word;
 }
 
 .prose-signal > * + * {
-  margin-top: 1.15em;
+  margin-top: 1.25em;
 }
 
 .prose-signal h2 {
-  margin-top: 2.2em;
+  margin-top: 2.4em;
   font-family: var(--font-display);
-  font-size: 1.55rem;
-  color: #fff;
-  letter-spacing: 0;
+  font-size: 1.62rem;
+  font-weight: 500;
+  color: #151412;
+  letter-spacing: -0.015em;
 }
 
 .prose-signal h3 {
-  margin-top: 1.9em;
+  margin-top: 2em;
   font-family: var(--font-display);
-  font-size: 1.25rem;
-  color: #fff;
-  letter-spacing: 0;
+  font-size: 1.28rem;
+  font-weight: 500;
+  color: #151412;
+  letter-spacing: -0.01em;
 }
 
 .prose-signal h4 {
   margin-top: 1.6em;
-  font-size: 1.05rem;
-  color: #fff;
+  font-size: 1.06rem;
+  font-weight: 600;
+  color: #151412;
 }
 
 .prose-signal strong,
 .prose-signal b {
-  color: #fff;
+  color: #151412;
   font-weight: 600;
 }
 
 .prose-signal a {
-  color: #fff;
+  color: var(--color-accent-terracotta);
   text-decoration: underline;
-  text-decoration-color: #444;
-  text-underline-offset: 3px;
+  text-decoration-color: rgba(180, 74, 45, 0.35);
+  text-underline-offset: 4px;
 }
 
 .prose-signal a:hover {
-  text-decoration-color: #fff;
+  text-decoration-color: var(--color-accent-terracotta);
 }
 
 .prose-signal ul,
 .prose-signal ol {
-  padding-left: 1.4em;
+  padding-left: 1.45em;
 }
 
 .prose-signal ul {
@@ -230,9 +254,11 @@ textarea {
 }
 
 .prose-signal blockquote {
-  border-left: 1px solid #333;
-  padding: 0.2em 0 0.2em 1.2em;
-  color: #bdbdbd;
+  border-left: 2px solid var(--color-accent-terracotta);
+  background: rgba(21, 20, 18, 0.03);
+  padding: 0.8em 1.3em;
+  border-radius: 0 8px 8px 0;
+  color: #4b4741;
   font-style: italic;
 }
 
@@ -240,12 +266,13 @@ textarea {
   display: block;
   max-width: 100%;
   height: auto;
-  margin: 1.6em auto;
+  margin: 2em auto;
+  border-radius: 10px;
   border: 1px solid var(--color-signal-border);
 }
 
 .prose-signal hr {
-  margin: 2.4em 0;
+  margin: 2.6em 0;
   border: 0;
   border-top: 1px solid var(--color-signal-border);
 }
@@ -254,18 +281,19 @@ textarea {
   width: 100%;
   aspect-ratio: 16 / 9;
   height: auto;
+  border-radius: 10px;
   border: 1px solid var(--color-signal-border);
-  margin: 1.6em 0;
+  margin: 1.8em 0;
 }
 
 .prose-signal figure {
-  margin: 1.6em 0;
+  margin: 1.8em 0;
 }
 
 .prose-signal figcaption {
-  margin-top: 0.6em;
+  margin-top: 0.65em;
   font-size: 0.8rem;
-  color: var(--color-signal-muted);
+  color: var(--color-signal-dim);
   text-align: center;
 }
 

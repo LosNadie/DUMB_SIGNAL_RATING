@@ -20,7 +20,7 @@ export function LoginForm({ next }: { next?: string }) {
 
   return (
     <div>
-      <form action={isLogin ? login : register} className="space-y-5">
+      <form action={isLogin ? login : register} className="space-y-4">
         {next && <input type="hidden" name="next" value={next} />}
 
         <div>
@@ -65,29 +65,32 @@ export function LoginForm({ next }: { next?: string }) {
         </div>
 
         {state.error && (
-          <p role="alert" className="border border-red-900/60 bg-red-950/30 px-3 py-2 text-xs text-red-300">
+          <p
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+          >
             {state.error}
           </p>
         )}
 
-        <Button type="submit" className="w-full" disabled={pending}>
+        <Button type="submit" size="lg" shape="pill" className="mt-2 w-full" disabled={pending}>
           {pending ? '处理中…' : isLogin ? '登录' : '注册'}
         </Button>
       </form>
 
-      <div className="mt-6 flex items-center justify-between text-xs text-signal-dim">
+      <div className="mt-6 flex items-center justify-between text-xs text-signal-muted">
         <span>{isLogin ? '还没有账号？' : '已有账号？'}</span>
         <button
           type="button"
           onClick={() => setMode(isLogin ? 'register' : 'login')}
-          className="uppercase tracking-[0.18em] text-signal-muted transition-colors hover:text-white"
+          className="cursor-pointer font-medium uppercase tracking-[0.16em] text-accent-terracotta hover:underline"
         >
-          {isLogin ? '注册' : '去登录'}
+          {isLogin ? '注册账号' : '去登录'}
         </button>
       </div>
 
-      <p className="mt-10 text-center text-[0.7rem] text-signal-dim">
-        <Link href="/" className="transition-colors hover:text-white">
+      <p className="mt-7 text-center text-xs text-signal-dim">
+        <Link href="/" className="transition-colors hover:text-signal-ink">
           ← 返回首页
         </Link>
       </p>

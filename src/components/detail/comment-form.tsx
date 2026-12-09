@@ -48,7 +48,7 @@ export function CommentForm({
         rows={3}
         maxLength={2000}
         placeholder={existingContent ? '你已发表过评论，修改后会覆盖原内容。' : '写下你的听感或想法…'}
-        className="w-full resize-y border border-signal-border bg-signal-panel px-3 py-2.5 text-sm leading-relaxed text-white placeholder:text-signal-dim focus:border-white focus:outline-none"
+        className="w-full resize-y rounded-xl border border-signal-ink/15 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-signal-ink placeholder:text-signal-dim focus:border-signal-ink focus:outline-none focus:ring-2 focus:ring-signal-ink/10"
       />
 
       <div className="mt-2 flex items-center justify-between">

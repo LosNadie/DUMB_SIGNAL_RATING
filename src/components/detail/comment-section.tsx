@@ -1,10 +1,9 @@
 import Link from 'next/link'
 
 import { deleteCommentAction } from '@/actions/comments'
-import type { CommentTarget } from '@/lib/data/comments'
-import type { CommentView } from '@/lib/data/comments'
-import type { CurrentUser } from '@/types/auth'
+import type { CommentTarget, CommentView } from '@/lib/data/comments'
 import { formatDateTime } from '@/lib/format'
+import type { CurrentUser } from '@/types/auth'
 
 import { CommentForm } from './comment-form'
 
@@ -28,12 +27,21 @@ export function CommentSection({
     : null
 
   return (
-    <section id="comments" aria-labelledby="comments-heading" className="mt-16 border-t border-signal-border pt-10">
-      <div className="flex items-baseline justify-between">
-        <h2 id="comments-heading" className="text-[0.68rem] uppercase tracking-[0.24em] text-signal-muted">
-          评论
+    <section
+      id="comments"
+      aria-labelledby="comments-heading"
+      className="mt-14 border-t border-signal-border pt-10"
+    >
+      <div className="flex items-center justify-between">
+        <h2
+          id="comments-heading"
+          className="text-xs font-medium uppercase tracking-[0.22em] text-signal-muted"
+        >
+          Comments · 评论
         </h2>
-        <span className="text-[0.68rem] tabular-nums text-signal-dim">{total}</span>
+        <span className="rounded-full border border-signal-border bg-signal-panel-soft px-2.5 py-0.5 text-xs tabular-nums text-signal-ink">
+          {total}
+        </span>
       </div>
 
       {user ? (
@@ -44,8 +52,11 @@ export function CommentSection({
           existingContent={ownTopLevel?.content}
         />
       ) : (
-        <p className="mt-6 border border-signal-border px-4 py-3 text-sm text-signal-muted">
-          <Link href={`/login?next=${encodeURIComponent(path)}`} className="text-white underline underline-offset-4">
+        <p className="mt-6 rounded-xl border border-signal-border bg-signal-panel-soft px-4 py-3.5 text-sm text-signal-muted">
+          <Link
+            href={`/login?next=${encodeURIComponent(path)}`}
+            className="font-medium text-accent-terracotta underline underline-offset-4"
+          >
             登录
           </Link>{' '}
           后参与讨论。
@@ -55,16 +66,19 @@ export function CommentSection({
       {comments.length === 0 ? (
         <p className="mt-8 text-sm text-signal-dim">还没有评论，成为第一个发声的人。</p>
       ) : (
-        <ul className="mt-8 space-y-6">
+        <ul className="mt-8 space-y-4">
           {comments.map((comment) => (
-            <li key={comment.id}>
+            <li
+              key={comment.id}
+              className="rounded-xl border border-signal-border bg-signal-panel-soft p-5"
+            >
               <CommentItem
                 comment={comment}
                 canDelete={Boolean(user && (user.userId === comment.user.id || canModerate))}
                 path={path}
               />
               {comment.replies.length > 0 && (
-                <ul className="mt-4 space-y-4 border-l border-signal-border pl-5">
+                <ul className="mt-4 space-y-4 border-l border-signal-border pl-4">
                   {comment.replies.map((reply) => (
                     <li key={reply.id}>
                       <CommentItem
@@ -96,8 +110,8 @@ function CommentItem({
   return (
     <article>
       <div className="flex items-baseline gap-3">
-        <span className="text-sm text-white">{comment.user.username}</span>
-        <time dateTime={comment.createdAt.toISOString()} className="text-[0.66rem] text-signal-dim">
+        <span className="text-sm font-medium text-signal-ink">{comment.user.username}</span>
+        <time dateTime={comment.createdAt.toISOString()} className="text-xs text-signal-dim">
           {formatDateTime(comment.createdAt)}
         </time>
         {canDelete && (
@@ -106,14 +120,14 @@ function CommentItem({
             <input type="hidden" name="path" value={path} />
             <button
               type="submit"
-              className="text-[0.66rem] uppercase tracking-[0.14em] text-signal-dim transition-colors hover:text-red-400"
+              className="cursor-pointer text-xs text-signal-dim transition-colors hover:text-accent-terracotta"
             >
               删除
             </button>
           </form>
         )}
       </div>
-      <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-signal-fg/80">
+      <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-signal-ink/85">
         {comment.content}
       </p>
     </article>

@@ -1,7 +1,35 @@
+import { Disc3, Film, Plus, Tv } from 'lucide-react'
 import Link from 'next/link'
 
-import { prisma } from '@/lib/prisma'
 import { formatDateTime } from '@/lib/format'
+import { prisma } from '@/lib/prisma'
+
+const QUICK_ADD = [
+  {
+    href: '/admin/reviews/new',
+    title: '收藏一张专辑',
+    hint: 'Last.fm 曲目拉取 + AI 乐评起草',
+    rule: 'bg-accent-terracotta',
+    dot: 'bg-accent-terracotta',
+    Icon: Disc3,
+  },
+  {
+    href: '/admin/anime/new',
+    title: '收藏一部动漫',
+    hint: 'AniList 番剧元数据自动回填',
+    rule: 'bg-accent-slate',
+    dot: 'bg-accent-slate',
+    Icon: Tv,
+  },
+  {
+    href: '/admin/movies/new',
+    title: '收藏一部电影',
+    hint: 'TMDB 海报、导演与演员导入',
+    rule: 'bg-accent-pine',
+    dot: 'bg-accent-pine',
+    Icon: Film,
+  },
+]
 
 export default async function AdminDashboardPage() {
   const [reviews, anime, movies, drafts, users, comments, latest] = await Promise.all([
@@ -19,65 +47,110 @@ export default async function AdminDashboardPage() {
   ])
 
   const stats = [
-    { label: '乐评', value: reviews, href: '/admin/reviews' },
-    { label: '动漫', value: anime, href: '/admin/anime' },
-    { label: '电影', value: movies, href: '/admin/movies' },
-    { label: '草稿', value: drafts, href: '/admin/reviews?status=DRAFT' },
-    { label: '用户', value: users, href: null },
-    { label: '评论', value: comments, href: null },
+    { label: '音乐乐评', value: reviews, href: '/admin/reviews', dot: 'bg-accent-terracotta' },
+    { label: '动漫档案', value: anime, href: '/admin/anime', dot: 'bg-accent-slate' },
+    { label: '电影笔记', value: movies, href: '/admin/movies', dot: 'bg-accent-pine' },
+    { label: '乐评草稿', value: drafts, href: '/admin/reviews?status=DRAFT', dot: 'bg-accent-ochre' },
+    { label: '用户', value: users, href: null, dot: 'bg-signal-ink' },
+    { label: '评论', value: comments, href: null, dot: 'bg-signal-dim' },
   ]
 
   return (
     <div>
-      <h1 className="font-display text-3xl text-white">概览</h1>
-      <p className="mt-1 text-sm text-signal-muted">内容与社区数据一览。</p>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-signal-border pb-6">
+        <div>
+          <p className="signal-label">Curator Studio</p>
+          <h1 className="mt-1.5 font-display text-3xl font-medium text-signal-ink">快速收录与概览</h1>
+        </div>
+        <p className="text-sm text-signal-muted">一键入库喜欢的专辑、动漫与电影。</p>
+      </div>
+
+      <section className="mt-7 grid gap-4 md:grid-cols-3">
+        {QUICK_ADD.map((item) => {
+          const Icon = item.Icon
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="group overflow-hidden rounded-2xl border border-signal-border bg-signal-panel-soft transition-all duration-300 hover:-translate-y-0.5 hover:border-signal-ink/35 hover:shadow-md"
+            >
+              <div className={`h-[3px] w-full ${item.rule}`} />
+              <div className="flex items-center justify-between gap-4 p-6">
+                <div>
+                  <div className="flex items-center gap-1.5 text-[0.66rem] font-medium uppercase tracking-[0.18em] text-signal-dim">
+                    <Plus className="size-3.5" />
+                    <span>Quick Collect</span>
+                  </div>
+                  <p className="mt-2 font-display text-xl font-medium text-signal-ink group-hover:text-accent-terracotta">
+                    {item.title}
+                  </p>
+                  <p className="mt-1 text-xs text-signal-muted">{item.hint}</p>
+                </div>
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-signal-border bg-signal-bg text-signal-ink transition-colors group-hover:bg-signal-ink group-hover:text-[#fbf9f5]">
+                  <Icon className="size-5" />
+                </span>
+              </div>
+            </Link>
+          )
+        })}
+      </section>
 
       <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {stats.map((stat) => {
           const body = (
             <>
-              <dt className="text-[0.62rem] uppercase tracking-[0.18em] text-signal-dim">
+              <dt className="flex items-center gap-2 text-[0.66rem] font-medium uppercase tracking-[0.16em] text-signal-muted">
+                <span className={`size-1.5 rounded-full ${stat.dot}`} />
                 {stat.label}
               </dt>
-              <dd className="mt-1 font-display text-2xl text-white">{stat.value}</dd>
+              <dd className="mt-2 font-display text-3xl font-normal tabular-nums text-signal-ink">
+                {stat.value}
+              </dd>
             </>
           )
           return stat.href ? (
             <Link
               key={stat.label}
               href={stat.href}
-              className="border border-signal-border p-4 transition-colors hover:border-white/60"
+              className="rounded-xl border border-signal-border bg-signal-panel-soft p-4 transition-all hover:border-signal-ink/40"
             >
               {body}
             </Link>
           ) : (
-            <div key={stat.label} className="border border-signal-border p-4">
+            <div key={stat.label} className="rounded-xl border border-signal-border bg-signal-panel-soft p-4">
               {body}
             </div>
           )
         })}
       </dl>
 
-      <section className="mt-12">
+      <section className="mt-10 rounded-2xl border border-signal-border bg-signal-panel-soft p-6 md:p-7">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-[0.68rem] uppercase tracking-[0.24em] text-signal-muted">
-            最近更新
-          </h2>
-          <Link href="/admin/reviews/new" className="text-[0.68rem] uppercase tracking-[0.16em] text-white underline underline-offset-4">
+          <h2 className="signal-label">最近更新的乐评</h2>
+          <Link
+            href="/admin/reviews/new"
+            className="text-xs font-medium text-accent-terracotta hover:underline underline-offset-4"
+          >
             + 新建乐评
           </Link>
         </div>
-        <ul className="mt-4 divide-y divide-signal-border border-y border-signal-border">
+        <ul className="mt-4 divide-y divide-signal-border">
           {latest.map((review) => (
             <li key={review.id}>
               <Link
                 href={`/admin/reviews/${review.id}`}
-                className="flex items-center justify-between gap-4 py-3 transition-colors hover:bg-white/[0.02]"
+                className="flex items-center justify-between gap-4 py-3.5 transition-colors hover:text-accent-terracotta"
               >
-                <span className="truncate text-sm text-white">{review.title}</span>
-                <span className="flex shrink-0 items-center gap-4 text-[0.66rem] text-signal-dim">
+                <span className="truncate text-sm font-medium text-signal-ink">{review.title}</span>
+                <span className="flex shrink-0 items-center gap-4 text-xs text-signal-dim">
                   <span>{review.views} 浏览</span>
-                  <span className={review.status === 'PUBLISHED' ? 'text-emerald-400' : 'text-amber-400'}>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[0.64rem] font-medium ${
+                      review.status === 'PUBLISHED'
+                        ? 'bg-accent-pine/12 text-accent-pine'
+                        : 'bg-signal-panel text-signal-muted'
+                    }`}
+                  >
                     {review.status === 'PUBLISHED' ? '已发布' : '草稿'}
                   </span>
                   <time>{formatDateTime(review.updatedAt)}</time>

@@ -23,7 +23,7 @@ export default async function EditMoviePage({
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl text-white">{movie.title}</h1>
+          <h1 className="font-display text-3xl font-bold text-signal-ink">{movie.title}</h1>
           <p className="mt-1 text-xs text-signal-dim">
             #{movie.id} · {movie.status === 'PUBLISHED' ? '已发布' : '草稿'} · {movie.director}
           </p>

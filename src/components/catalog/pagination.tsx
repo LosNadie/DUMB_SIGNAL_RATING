@@ -20,17 +20,17 @@ export function CatalogPagination({
   const pages = buildPageWindow(page, pageCount)
 
   return (
-    <nav aria-label="分页" className="mt-12 flex items-center justify-center gap-1">
+    <nav aria-label="分页" className="mt-14 flex items-center justify-center gap-1.5">
       {page > 1 ? (
         <Link
           href={href(page - 1)}
           rel="prev"
-          className="px-3 py-2 text-[0.7rem] uppercase tracking-[0.16em] text-signal-muted transition-colors hover:text-white"
+          className="rounded-full border border-signal-border bg-signal-panel-soft px-4 py-2 text-xs font-medium text-signal-ink transition-colors hover:border-signal-ink hover:bg-signal-ink hover:text-[#fbf9f5]"
         >
           上一页
         </Link>
       ) : (
-        <span className="px-3 py-2 text-[0.7rem] uppercase tracking-[0.16em] text-signal-border">
+        <span className="rounded-full border border-signal-border/60 px-4 py-2 text-xs text-signal-dim/50">
           上一页
         </span>
       )}
@@ -47,8 +47,8 @@ export function CatalogPagination({
             aria-current={entry === page ? 'page' : undefined}
             className={
               entry === page
-                ? 'min-w-9 border-b border-white px-2 py-2 text-center text-xs text-white'
-                : 'min-w-9 px-2 py-2 text-center text-xs text-signal-dim transition-colors hover:text-white'
+                ? 'inline-flex size-9 items-center justify-center rounded-full bg-signal-ink font-display text-xs text-[#fbf9f5]'
+                : 'inline-flex size-9 items-center justify-center rounded-full text-xs text-signal-muted transition-colors hover:bg-signal-panel hover:text-signal-ink'
             }
           >
             {entry}
@@ -60,12 +60,12 @@ export function CatalogPagination({
         <Link
           href={href(page + 1)}
           rel="next"
-          className="px-3 py-2 text-[0.7rem] uppercase tracking-[0.16em] text-signal-muted transition-colors hover:text-white"
+          className="rounded-full border border-signal-border bg-signal-panel-soft px-4 py-2 text-xs font-medium text-signal-ink transition-colors hover:border-signal-ink hover:bg-signal-ink hover:text-[#fbf9f5]"
         >
           下一页
         </Link>
       ) : (
-        <span className="px-3 py-2 text-[0.7rem] uppercase tracking-[0.16em] text-signal-border">
+        <span className="rounded-full border border-signal-border/60 px-4 py-2 text-xs text-signal-dim/50">
           下一页
         </span>
       )}

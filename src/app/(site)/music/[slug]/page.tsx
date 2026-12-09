@@ -96,6 +96,7 @@ export default async function ReviewDetailPage({ params }: PageProps) {
       <ViewTracker type="review" id={review.id} />
 
       <DetailHero
+        accent="music"
         eyebrow={`MUSIC / REVIEW${review.album.releaseDate ? ` / ${formatDate(review.album.releaseDate).slice(0, 4)}` : ''}`}
         title={review.album.title}
         subtitle={review.album.artist}

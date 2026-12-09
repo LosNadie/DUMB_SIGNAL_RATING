@@ -2,25 +2,29 @@ import Link from 'next/link'
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center px-5 text-center">
-      <p className="signal-logo text-5xl text-white">DUMB</p>
-      <p className="mt-6 text-[0.68rem] uppercase tracking-[0.26em] text-signal-dim">Signal lost / 404</p>
-      <h1 className="mt-3 font-display text-2xl text-white">这个页面不存在</h1>
-      <p className="mt-2 max-w-sm text-sm text-signal-muted">
-        链接可能已失效，或内容已被移除。
+    <div className="signal-grid-bg flex min-h-svh flex-col items-center justify-center px-5 text-center">
+      <span className="inline-flex items-center gap-2 rounded-full border border-signal-border bg-signal-panel-soft px-4 py-1 text-[0.68rem] font-medium uppercase tracking-[0.22em] text-signal-muted">
+        <span className="size-1.5 rounded-full bg-accent-terracotta" />
+        Signal Lost · 404
+      </span>
+      <h1 className="mt-5 font-display text-4xl font-medium text-signal-ink md:text-5xl">
+        这个页面不存在
+      </h1>
+      <p className="mt-3 max-w-sm text-sm text-signal-muted">
+        链接可能已失效，或这条收藏已经被移动。
       </p>
       <div className="mt-8 flex gap-3">
         <Link
           href="/"
-          className="border border-white bg-white px-5 py-2.5 text-[0.68rem] uppercase tracking-[0.2em] text-black transition-colors hover:bg-neutral-300"
+          className="rounded-full bg-signal-ink px-6 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-[#fbf9f5] transition-colors hover:bg-[#2b2926]"
         >
           返回首页
         </Link>
         <Link
           href="/search"
-          className="border border-signal-border px-5 py-2.5 text-[0.68rem] uppercase tracking-[0.2em] text-signal-muted transition-colors hover:border-white hover:text-white"
+          className="rounded-full border border-signal-border bg-signal-panel-soft px-6 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-signal-ink transition-colors hover:border-signal-ink"
         >
-          搜索
+          搜索档案
         </Link>
       </div>
     </div>

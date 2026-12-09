@@ -65,7 +65,7 @@ export function ImageUploader({
           type="button"
           onClick={() => fileRef.current?.click()}
           disabled={uploading}
-          className="shrink-0 border border-signal-border px-3 text-[0.66rem] uppercase tracking-[0.14em] text-signal-muted transition-colors hover:border-white hover:text-white disabled:opacity-50"
+          className="shrink-0 cursor-pointer rounded-lg border border-signal-ink/20 bg-white px-3.5 text-xs font-semibold text-signal-ink transition-colors hover:border-signal-ink hover:bg-signal-ink hover:text-white disabled:opacity-50"
         >
           {uploading ? '上传中…' : '上传'}
         </button>
