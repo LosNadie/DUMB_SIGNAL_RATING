@@ -4,22 +4,25 @@ import Link from 'next/link'
 import { resolveImageUrl } from '@/lib/images'
 import type { CategoryAccent } from './catalog-header'
 
+export type CoverAspect = 'square' | 'portrait' | 'poster'
+
 export interface CoverCardProps {
   href: string
   title: string
   meta: string
+  submeta?: string
   imageUrl: string | null | undefined
   score: number | string
-  eyebrow?: string
   genres?: string[]
   priority?: boolean
   accent?: CategoryAccent
+  aspect?: CoverAspect
 }
 
-const DOT_COLOR: Record<CategoryAccent, string> = {
-  music: 'bg-accent-terracotta',
-  anime: 'bg-accent-slate',
-  movie: 'bg-accent-pine',
+const ASPECT_CLASS: Record<CoverAspect, string> = {
+  square: 'aspect-square',
+  portrait: 'aspect-[3/4]',
+  poster: 'aspect-[3/4]',
 }
 
 function formatScore(score: number | string): string {
@@ -31,44 +34,67 @@ export function CoverCard({
   href,
   title,
   meta,
+  submeta,
   imageUrl,
   score,
-  eyebrow,
   genres,
   priority = false,
-  accent = 'music',
+  aspect = 'portrait',
 }: CoverCardProps) {
+  const resolved = resolveImageUrl(imageUrl)
+
   return (
     <article className="group">
-      <Link href={href} className="block focus-visible:outline-none">
-        <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-signal-border bg-signal-panel transition-all duration-500 group-hover:-translate-y-1 group-hover:border-signal-ink/35 group-hover:shadow-[0_20px_42px_-20px_rgba(21,20,18,0.28)] group-focus-visible:ring-2 group-focus-visible:ring-signal-ink">
+      <Link
+        href={href}
+        className="liquid-glass-card relative flex h-full flex-col overflow-hidden rounded-[22px] p-3 transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-white/28 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.42),0_28px_60px_-24px_rgba(0,0,0,0.96),0_0_34px_-16px_rgba(220,230,248,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+      >
+        {/* Subtle internal artwork refraction inside the liquid glass body */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[22px]">
           <Image
-            src={resolveImageUrl(imageUrl)}
+            src={resolved}
+            alt=""
+            fill
+            sizes="160px"
+            className="scale-125 object-cover opacity-[0.085] blur-3xl transition-opacity duration-500 group-hover:opacity-[0.19]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-br from-white/[0.08] via-transparent to-black/30" />
+          <div className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent opacity-70 transition-opacity duration-300 group-hover:opacity-100" />
+        </div>
+
+        {/* Framed cover artwork */}
+        <div
+          className={`relative z-10 ${ASPECT_CLASS[aspect]} overflow-hidden rounded-[14px] border border-white/14 bg-[#0d0e12] shadow-[0_12px_30px_-14px_rgba(0,0,0,0.9)]`}
+        >
+          <Image
+            src={resolved}
             alt={title}
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
             priority={priority}
-            className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+            className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
           />
-          <span className="absolute right-2.5 top-2.5 rounded-md border border-white/15 bg-signal-ink/80 px-2 py-0.5 font-display text-xs tabular-nums text-[#fbf9f5] backdrop-blur-md">
-            {formatScore(score)}
-          </span>
         </div>
 
-        <div className="mt-3.5 px-0.5">
-          {eyebrow && (
-            <p className="mb-1 flex items-center gap-1.5 text-[0.62rem] font-medium uppercase tracking-[0.18em] text-signal-dim">
-              <span className={`size-1.5 rounded-full ${DOT_COLOR[accent]}`} />
-              <span>{eyebrow}</span>
-            </p>
-          )}
-          <h3 className="line-clamp-2 font-display text-[1.05rem] font-medium leading-snug text-signal-ink transition-colors group-hover:text-accent-terracotta">
-            {title}
-          </h3>
-          <p className="mt-1 line-clamp-1 text-xs text-signal-muted">{meta}</p>
+        {/* Clean unified card typography */}
+        <div className="relative z-10 flex flex-1 flex-col px-1 pb-1 pt-3.5">
+          <div className="flex items-baseline justify-between gap-2.5">
+            <h3 className="line-clamp-1 text-[0.9375rem] font-medium tracking-[-0.015em] text-[#f2f4f8] transition-colors duration-200 group-hover:text-white">
+              {title}
+            </h3>
+            <span className="chrome-text shrink-0 text-[0.9375rem] font-semibold tabular-nums">
+              {formatScore(score)}
+            </span>
+          </div>
+
+          <p className="mt-1 line-clamp-1 text-[0.8125rem] text-[#979eab]">
+            {meta}
+            {submeta ? <span className="text-[#69707d]"> · {submeta}</span> : null}
+          </p>
+
           {genres && genres.length > 0 && (
-            <p className="mt-2 line-clamp-1 text-[0.66rem] tracking-[0.06em] text-signal-dim">
-              {genres.slice(0, 3).join(' · ')}
+            <p className="mt-auto pt-2.5 line-clamp-1 text-[0.8125rem] text-[#6d7482]">
+              {genres.slice(0, 3).join(' / ')}
             </p>
           )}
         </div>

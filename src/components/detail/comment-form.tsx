@@ -48,14 +48,19 @@ export function CommentForm({
         rows={3}
         maxLength={2000}
         placeholder={existingContent ? '你已发表过评论，修改后会覆盖原内容。' : '写下你的听感或想法…'}
-        className="w-full resize-y rounded-xl border border-signal-ink/15 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-signal-ink placeholder:text-signal-dim focus:border-signal-ink focus:outline-none focus:ring-2 focus:ring-signal-ink/10"
+        className="w-full resize-y rounded-xl border border-white/14 bg-[#131418] px-4 py-3 text-[0.9375rem] leading-relaxed text-[#f5f3ee] placeholder:text-[#78746d] transition-colors duration-200 focus:border-white/40 focus:outline-none"
       />
 
-      <div className="mt-2 flex items-center justify-between">
-        <span className="text-[0.66rem] text-signal-dim">
+      <div className="mt-3 flex items-center justify-between">
+        <span className="text-[0.8125rem] text-[#78746d]">
           {existingContent ? '同一内容下你只有一条顶层评论' : '最多 2000 字'}
         </span>
-        <Button type="submit" size="sm" disabled={pending}>
+        <Button
+          type="submit"
+          size="sm"
+          disabled={pending}
+          className="rounded-lg bg-[#f5f3ee] px-5 text-[#0b0b0d] hover:bg-white"
+        >
           {pending ? '提交中…' : existingContent ? '更新评论' : '发表评论'}
         </Button>
       </div>

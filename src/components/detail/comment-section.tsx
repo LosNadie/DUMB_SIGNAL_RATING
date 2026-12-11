@@ -30,18 +30,13 @@ export function CommentSection({
     <section
       id="comments"
       aria-labelledby="comments-heading"
-      className="mt-14 border-t border-signal-border pt-10"
+      className="mt-14 border-t border-white/10 pt-10"
     >
-      <div className="flex items-center justify-between">
-        <h2
-          id="comments-heading"
-          className="text-xs font-medium uppercase tracking-[0.22em] text-signal-muted"
-        >
-          Comments · 评论
+      <div className="flex items-baseline justify-between">
+        <h2 id="comments-heading" className="font-display text-2xl font-medium text-[#f5f3ee]">
+          评论
         </h2>
-        <span className="rounded-full border border-signal-border bg-signal-panel-soft px-2.5 py-0.5 text-xs tabular-nums text-signal-ink">
-          {total}
-        </span>
+        <span className="text-[0.875rem] tabular-nums text-[#8a867f]">{total} 条</span>
       </div>
 
       {user ? (
@@ -52,10 +47,10 @@ export function CommentSection({
           existingContent={ownTopLevel?.content}
         />
       ) : (
-        <p className="mt-6 rounded-xl border border-signal-border bg-signal-panel-soft px-4 py-3.5 text-sm text-signal-muted">
+        <p className="mt-6 rounded-xl border border-white/10 bg-[#131418] px-4 py-3.5 text-[0.875rem] text-[#9f9b94]">
           <Link
             href={`/login?next=${encodeURIComponent(path)}`}
-            className="font-medium text-accent-terracotta underline underline-offset-4"
+            className="font-medium text-[#f5f3ee] underline decoration-white/35 underline-offset-4 transition-colors duration-200 hover:decoration-white"
           >
             登录
           </Link>{' '}
@@ -64,13 +59,13 @@ export function CommentSection({
       )}
 
       {comments.length === 0 ? (
-        <p className="mt-8 text-sm text-signal-dim">还没有评论，成为第一个发声的人。</p>
+        <p className="mt-8 text-[0.875rem] text-[#78746d]">还没有评论，欢迎写下你的听感或观影记录。</p>
       ) : (
         <ul className="mt-8 space-y-4">
           {comments.map((comment) => (
             <li
               key={comment.id}
-              className="rounded-xl border border-signal-border bg-signal-panel-soft p-5"
+              className="rounded-xl border border-white/10 bg-[#131418] p-5"
             >
               <CommentItem
                 comment={comment}
@@ -78,7 +73,7 @@ export function CommentSection({
                 path={path}
               />
               {comment.replies.length > 0 && (
-                <ul className="mt-4 space-y-4 border-l border-signal-border pl-4">
+                <ul className="mt-4 space-y-4 border-l border-white/10 pl-4">
                   {comment.replies.map((reply) => (
                     <li key={reply.id}>
                       <CommentItem
@@ -110,8 +105,8 @@ function CommentItem({
   return (
     <article>
       <div className="flex items-baseline gap-3">
-        <span className="text-sm font-medium text-signal-ink">{comment.user.username}</span>
-        <time dateTime={comment.createdAt.toISOString()} className="text-xs text-signal-dim">
+        <span className="text-[0.875rem] font-medium text-[#f5f3ee]">{comment.user.username}</span>
+        <time dateTime={comment.createdAt.toISOString()} className="text-[0.8125rem] text-[#78746d]">
           {formatDateTime(comment.createdAt)}
         </time>
         {canDelete && (
@@ -120,14 +115,14 @@ function CommentItem({
             <input type="hidden" name="path" value={path} />
             <button
               type="submit"
-              className="cursor-pointer text-xs text-signal-dim transition-colors hover:text-accent-terracotta"
+              className="cursor-pointer text-[0.8125rem] text-[#8a867f] transition-colors duration-200 hover:text-[#e89174]"
             >
               删除
             </button>
           </form>
         )}
       </div>
-      <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-signal-ink/85">
+      <p className="mt-2 whitespace-pre-wrap text-[0.9375rem] leading-relaxed text-[#d7d2c9]">
         {comment.content}
       </p>
     </article>

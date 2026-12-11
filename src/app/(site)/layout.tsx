@@ -6,7 +6,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const user = await getCurrentUser()
 
   return (
-    <div className="flex min-h-svh flex-col">
+    <div className="chrome-stage-bg flex min-h-svh flex-col text-[#f2f4f8]">
       <SiteHeader user={user} />
       <main className="flex-1">{children}</main>
       <SiteFooter />

@@ -1,3 +1,4 @@
+import { ArrowUpRight } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
@@ -13,9 +14,27 @@ export const metadata: Metadata = buildMetadata({
   keywords: ['关于 DUMB SIGNAL', '个人网站', '乐评网站', '影评', '动漫评论'],
 })
 
+const PILLARS = [
+  {
+    href: '/music',
+    title: '音乐与专辑',
+    description: '以专辑为单位记录编曲层次、声音质地与曲目表，支持 Last.fm 资料拉取。',
+  },
+  {
+    href: '/anime',
+    title: '动漫与番剧',
+    description: '聚焦作画、分镜演出与配乐余温，支持 AniList 元数据一键导入。',
+  },
+  {
+    href: '/movie',
+    title: '电影与银幕',
+    description: '从作者电影到类型片，结合 TMDB 资料留存银幕上的个人观影坐标。',
+  },
+] as const
+
 export default function AboutPage() {
   return (
-    <div className="mx-auto max-w-[900px] px-5 py-14 md:px-8 md:py-20">
+    <div className="mx-auto max-w-[960px] px-5 pb-20 pt-10 md:px-8 md:pt-16">
       <JsonLd
         data={breadcrumbJsonLd([
           { name: '首页', path: '/' },
@@ -23,76 +42,49 @@ export default function AboutPage() {
         ])}
       />
 
-      <div className="rounded-2xl border border-signal-border bg-signal-panel-soft p-8 md:p-12">
-        <p className="signal-label">DUMB SIGNAL / ABOUT</p>
-        <h1 className="mt-4 font-display text-4xl font-medium leading-tight text-signal-ink md:text-5xl">
-          记录值得再次
-          <br />
-          播放与观看的作品。
+      <header className="border-b border-white/10 pb-10">
+        <h1 className="chrome-text font-display text-4xl font-medium leading-[1.16] tracking-[-0.03em] sm:text-5xl">
+          记录值得再次播放与观看的作品。
         </h1>
-        <p className="mt-5 max-w-2xl text-base leading-[1.85] text-signal-muted">
-          DUMB SIGNAL 是我的私人影音档案馆 —— 用来收藏反复回听的专辑、难以忘怀的动漫与电影，并留下克制而诚实的个人注记。
+        <p className="mt-5 max-w-[60ch] text-base leading-[1.9] text-[#9ca2ae]">
+          DUMB 是一座私人影音档案馆，用来收藏反复回听的专辑、难以忘怀的动漫与电影，以克制而诚实的个人注记留存时间里的共振。
         </p>
-      </div>
+      </header>
 
-      <section className="mt-8 grid gap-4 md:grid-cols-3">
-        <div className="overflow-hidden rounded-2xl border border-signal-border bg-signal-panel-soft">
-          <div className="h-[3px] w-full bg-accent-terracotta" />
-          <div className="p-6">
-            <p className="text-[0.64rem] font-medium uppercase tracking-[0.2em] text-signal-dim">
-              01 · MUSIC
-            </p>
-            <h2 className="mt-2 font-display text-xl font-medium text-signal-ink">专辑与乐评</h2>
-            <p className="mt-2 text-sm leading-relaxed text-signal-muted">
-              以专辑为单位记录编曲、氛围与曲目表，支持 Last.fm 数据拉取与 AI 辅助起草。
-            </p>
-          </div>
-        </div>
-
-        <div className="overflow-hidden rounded-2xl border border-signal-border bg-signal-panel-soft">
-          <div className="h-[3px] w-full bg-accent-slate" />
-          <div className="p-6">
-            <p className="text-[0.64rem] font-medium uppercase tracking-[0.2em] text-signal-dim">
-              02 · ANIME
-            </p>
-            <h2 className="mt-2 font-display text-xl font-medium text-signal-ink">动漫档案</h2>
-            <p className="mt-2 text-sm leading-relaxed text-signal-muted">
-              关注演出、作画与情绪落点，支持 AniList 元数据一键导入。
-            </p>
-          </div>
-        </div>
-
-        <div className="overflow-hidden rounded-2xl border border-signal-border bg-signal-panel-soft">
-          <div className="h-[3px] w-full bg-accent-pine" />
-          <div className="p-6">
-            <p className="text-[0.64rem] font-medium uppercase tracking-[0.2em] text-signal-dim">
-              03 · MOVIE
-            </p>
-            <h2 className="mt-2 font-display text-xl font-medium text-signal-ink">电影笔记</h2>
-            <p className="mt-2 text-sm leading-relaxed text-signal-muted">
-              从作者电影到类型片，结合 TMDB 资料留存观影后的记忆切片。
-            </p>
-          </div>
-        </div>
+      <section className="mt-10 grid gap-5 md:grid-cols-3">
+        {PILLARS.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="chrome-panel group flex flex-col justify-between rounded-2xl p-6 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-white/35"
+          >
+            <div>
+              <h2 className="font-display text-xl font-medium text-[#eef1f6] transition-colors duration-200 group-hover:text-white">
+                {item.title}
+              </h2>
+              <p className="mt-3 text-[0.9375rem] leading-relaxed text-[#9ca2ae]">
+                {item.description}
+              </p>
+            </div>
+            <span className="mt-6 inline-flex items-center gap-1.5 text-[0.875rem] text-[#cfd4de] transition-colors duration-200 group-hover:text-white">
+              浏览档案
+              <ArrowUpRight className="size-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </span>
+          </Link>
+        ))}
       </section>
 
-      <section className="mt-8 rounded-2xl border border-signal-border bg-signal-panel p-7 md:p-9">
-        <h2 className="font-display text-2xl font-medium text-signal-ink">架构与扩展性</h2>
-        <p className="mt-3 text-sm leading-[1.85] text-signal-muted">
-          本站基于 Next.js 15（App Router）+ PostgreSQL + Prisma 全栈构建，移除了早期笨重的 3D 与视频依赖，所有页面服务端直出，追求轻快响应与印刷画册般的阅读体验。未来可按同一模块结构继续扩展书单、游戏、播客、随笔或年度精选等个人栏目。
+      <section className="chrome-panel mt-10 rounded-2xl p-7 md:p-10">
+        <h2 className="chrome-text font-display text-2xl font-medium">架构与扩展</h2>
+        <p className="mt-4 max-w-[64ch] text-[0.9375rem] leading-[1.9] text-[#9ca2ae]">
+          本站基于 Next.js 15（App Router）、PostgreSQL 与 Prisma 全栈构建，兼具服务端直出速度与画册般的沉浸阅读体验。未来可按同一模块结构继续扩展书单、游戏或年度精选栏目。
         </p>
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-7">
           <Link
             href="/"
-            className="rounded-full bg-signal-ink px-5 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-[#fbf9f5] transition-colors hover:bg-[#2b2926]"
+            className="chrome-button-solid inline-flex h-10 items-center rounded-full px-6 text-[0.875rem] font-medium transition-[transform,filter] duration-200 hover:-translate-y-0.5 hover:brightness-105"
           >
-            ← 返回首页
-          </Link>
-          <Link
-            href="/music"
-            className="rounded-full border border-signal-ink/20 bg-signal-panel-soft px-5 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-signal-ink transition-colors hover:border-signal-ink"
-          >
-            逛逛档案
+            返回首屏
           </Link>
         </div>
       </section>

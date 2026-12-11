@@ -2,8 +2,9 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 
+import { SearchBar } from '@/components/search/search-bar'
 import { JsonLd } from '@/components/seo/json-ld'
-import { parseSearchQuery, searchContent, type SearchType } from '@/lib/data/search'
+import { parseSearchQuery, searchContent } from '@/lib/data/search'
 import { resolveImageUrl } from '@/lib/images'
 import { breadcrumbJsonLd } from '@/lib/seo/jsonld'
 import { buildMetadata } from '@/lib/seo/metadata'
@@ -18,17 +19,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 }
 
-const TYPES: { value: SearchType; label: string }[] = [
-  { value: 'all', label: '全部' },
-  { value: 'music', label: '音乐' },
-  { value: 'anime', label: '动漫' },
-  { value: 'movie', label: '电影' },
-]
-
-const TYPE_META: Record<string, { label: string; dot: string }> = {
-  music: { label: 'MUSIC', dot: 'bg-accent-terracotta' },
-  anime: { label: 'ANIME', dot: 'bg-accent-slate' },
-  movie: { label: 'MOVIE', dot: 'bg-accent-pine' },
+const TYPE_LABEL: Record<string, string> = {
+  music: 'MUSIC',
+  anime: 'ANIME',
+  movie: 'MOVIE',
 }
 
 export default async function SearchPage({
@@ -41,7 +35,7 @@ export default async function SearchPage({
   const results = await searchContent(q, type)
 
   return (
-    <div className="mx-auto max-w-[980px] px-5 py-12 md:px-8 md:py-16">
+    <div className="mx-auto max-w-[980px] px-5 pb-20 pt-10 md:px-8 md:pt-14">
       <JsonLd
         data={breadcrumbJsonLd([
           { name: '首页', path: '/' },
@@ -49,125 +43,75 @@ export default async function SearchPage({
         ])}
       />
 
-      <div className="rounded-2xl border border-white/10 bg-signal-ink p-7 text-[#fbf9f5] md:p-10">
-        <p className="text-[0.66rem] font-medium uppercase tracking-[0.24em] text-white/45">
-          Search Archive
-        </p>
-        <h1 className="mt-2 font-display text-3xl font-medium text-[#fbf9f5] md:text-4xl">
+      <header>
+        <h1 className="chrome-text text-3xl font-semibold tracking-[-0.03em] sm:text-4xl md:text-[2.75rem]">
           跨分类检索
         </h1>
-        <p className="mt-2 text-sm text-white/60">在专辑、动漫与电影档案中快速查找。</p>
+        <p className="mt-3 text-[0.9375rem] text-[#9299a6]">
+          在专辑、动漫与电影档案中按标题、创作者或演员查找。
+        </p>
 
-        <form method="get" action="/search" className="mt-7">
-          <div className="flex gap-2.5">
-            <label htmlFor="search-q" className="sr-only">
-              搜索关键词
-            </label>
-            <input
-              id="search-q"
-              name="q"
-              defaultValue={q}
-              autoFocus
-              placeholder="艺人、专辑、番剧、导演、演员…"
-              className="h-12 flex-1 rounded-xl border border-white/15 bg-white/[0.06] px-4 text-sm text-[#fbf9f5] placeholder:text-white/40 focus:border-white/50 focus:bg-white/10 focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="h-12 cursor-pointer rounded-xl bg-[#f5f3ee] px-6 text-xs font-medium uppercase tracking-[0.18em] text-signal-ink transition-colors hover:bg-white"
-            >
-              搜索
-            </button>
-          </div>
-
-          <div className="mt-4 flex flex-wrap gap-2">
-            {TYPES.map((item) => (
-              <label
-                key={item.value}
-                className={`cursor-pointer rounded-full border px-4 py-1.5 text-xs font-medium tracking-[0.08em] transition-colors ${
-                  type === item.value
-                    ? 'border-[#f5f3ee] bg-[#f5f3ee] text-signal-ink'
-                    : 'border-white/15 text-white/65 hover:border-white/40 hover:text-white'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="type"
-                  value={item.value}
-                  defaultChecked={type === item.value}
-                  className="sr-only"
-                />
-                {item.label}
-              </label>
-            ))}
-            <noscript>
-              <button
-                type="submit"
-                className="rounded-full border border-white/20 px-3 py-1.5 text-xs text-white"
-              >
-                应用类型
-              </button>
-            </noscript>
-          </div>
-        </form>
-      </div>
+        <SearchBar initialQuery={q} initialType={type} />
+      </header>
 
       {q && (
-        <p className="mt-8 text-xs font-medium uppercase tracking-[0.18em] text-signal-dim">
-          「{q}」· 共 {results.length} 条结果
+        <p className="mt-8 text-[0.875rem] text-[#848b98]">
+          「{q}」共 {results.length} 条结果
         </p>
       )}
 
       {!q ? (
-        <div className="mt-10 rounded-2xl border border-dashed border-signal-border bg-signal-panel-soft p-10 text-center">
-          <p className="text-sm text-signal-muted">输入关键词开始检索个人影音档案。</p>
+        <div className="liquid-glass mt-8 rounded-[24px] p-12 text-center">
+          <p className="text-[0.9375rem] text-[#969dab]">输入关键词并回车，开始检索个人影音档案。</p>
         </div>
       ) : results.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-signal-border bg-signal-panel-soft p-10 text-center">
-          <p className="text-sm font-medium text-signal-ink">没有找到匹配的内容。</p>
-          <p className="mt-2 text-xs text-signal-muted">试试更短的关键词，或切换分类筛选。</p>
+        <div className="liquid-glass mt-6 rounded-[24px] p-12 text-center">
+          <p className="text-base font-medium text-[#eef1f6]">没有找到匹配的内容。</p>
+          <p className="mt-2 text-[0.875rem] text-[#848b98]">试试更短的关键词，或切换分类范围。</p>
         </div>
       ) : (
-        <ul className="mt-5 space-y-3">
-          {results.map((result) => {
-            const meta = TYPE_META[result.type] ?? TYPE_META.music
-            return (
-              <li key={`${result.type}-${result.id}`}>
-                <Link
-                  href={result.path}
-                  className="group flex gap-5 rounded-2xl border border-signal-border bg-signal-panel-soft p-4 transition-all hover:-translate-y-0.5 hover:border-signal-ink/35 hover:shadow-md"
+        <ul className="mt-6 space-y-3.5">
+          {results.map((result) => (
+            <li key={`${result.type}-${result.id}`}>
+              <Link
+                href={result.path}
+                className="liquid-glass-card group relative flex items-center gap-5 overflow-hidden rounded-[20px] p-4 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-white/28"
+              >
+                <div
+                  className={`relative shrink-0 overflow-hidden rounded-[12px] border border-white/15 bg-[#0c0d11] ${
+                    result.type === 'music' ? 'size-20' : 'h-24 w-18'
+                  }`}
                 >
-                  <div className="relative h-24 w-16 shrink-0 overflow-hidden rounded-lg border border-signal-border bg-signal-panel">
-                    <Image
-                      src={resolveImageUrl(result.imageUrl)}
-                      alt=""
-                      fill
-                      sizes="64px"
-                      className="object-cover"
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2.5 text-[0.64rem] font-medium uppercase tracking-[0.18em] text-signal-dim">
-                      <span className={`size-1.5 rounded-full ${meta.dot}`} />
-                      <span>{meta.label}</span>
-                      <span className="text-signal-border">·</span>
-                      <span className="font-display text-xs tabular-nums text-signal-ink">
-                        {result.score.toFixed(1)}
-                      </span>
-                    </div>
-                    <p className="mt-1.5 line-clamp-1 font-display text-lg font-medium text-signal-ink transition-colors group-hover:text-accent-terracotta">
+                  <Image
+                    src={resolveImageUrl(result.imageUrl)}
+                    alt=""
+                    fill
+                    sizes="80px"
+                    className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <p className="line-clamp-1 text-base font-medium text-[#f2f4f8] transition-colors duration-200 group-hover:text-white">
                       {result.title}
                     </p>
-                    <p className="text-xs text-signal-muted">{result.meta}</p>
-                    {result.excerpt && (
-                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-signal-dim">
-                        {result.excerpt}
-                      </p>
-                    )}
+                    <span className="chrome-text shrink-0 text-base font-semibold tabular-nums">
+                      {result.score.toFixed(1)}
+                    </span>
                   </div>
-                </Link>
-              </li>
-            )
-          })}
+                  <p className="mt-1 text-[0.875rem] text-[#969dab]">
+                    {result.meta}
+                    <span className="text-[#69707d]"> · {TYPE_LABEL[result.type] ?? 'ARCHIVE'}</span>
+                  </p>
+                  {result.excerpt && (
+                    <p className="mt-1.5 line-clamp-2 text-[0.875rem] leading-relaxed text-[#767d8b]">
+                      {result.excerpt}
+                    </p>
+                  )}
+                </div>
+              </Link>
+            </li>
+          ))}
         </ul>
       )}
     </div>

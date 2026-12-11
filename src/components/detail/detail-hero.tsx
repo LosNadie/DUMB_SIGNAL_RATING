@@ -1,25 +1,30 @@
+import { ArrowLeft } from 'lucide-react'
 import Image from 'next/image'
+import Link from 'next/link'
 
 import type { CategoryAccent } from '@/components/catalog/catalog-header'
+import type { CoverAspect } from '@/components/catalog/cover-card'
 import { resolveImageUrl } from '@/lib/images'
 
 export interface DetailHeroProps {
   title: string
   subtitle?: string
-  eyebrow: string
+  backHref: string
+  backLabel: string
   score: number | string
   imageUrl?: string | null
   backgroundImage?: string | null
   facts: { label: string; value: string }[]
   genres?: string[]
   accent?: CategoryAccent
+  aspect?: CoverAspect
   children?: React.ReactNode
 }
 
-const ACCENT_DOT: Record<CategoryAccent, string> = {
-  music: 'bg-accent-terracotta',
-  anime: 'bg-accent-slate',
-  movie: 'bg-accent-pine',
+const ASPECT_CLASS: Record<CoverAspect, string> = {
+  square: 'aspect-square w-60 sm:w-68',
+  portrait: 'aspect-[3/4] w-56 sm:w-64',
+  poster: 'aspect-[3/4] w-56 sm:w-64',
 }
 
 function formatScore(score: number | string): string {
@@ -30,95 +35,92 @@ function formatScore(score: number | string): string {
 export function DetailHero({
   title,
   subtitle,
-  eyebrow,
+  backHref,
+  backLabel,
   score,
   imageUrl,
   backgroundImage,
   facts,
   genres,
-  accent = 'music',
+  aspect = 'portrait',
   children,
 }: DetailHeroProps) {
   return (
-    <section className="relative overflow-hidden bg-signal-ink text-[#fbf9f5]">
+    <section className="relative overflow-hidden border-b border-white/10 bg-[#0b0b0d] text-[#f2f4f8]">
       {backgroundImage && (
-        <div className="absolute inset-0">
+        <div className="pointer-events-none absolute inset-0">
           <Image
             src={resolveImageUrl(backgroundImage)}
             alt=""
             fill
             sizes="100vw"
-            className="scale-105 object-cover opacity-22 blur-lg"
+            className="scale-110 object-cover opacity-22 blur-2xl"
             priority
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-signal-ink/75 via-signal-ink/88 to-signal-ink" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0b0b0d]/72 via-[#0b0b0d]/88 to-[#0b0b0d]" />
         </div>
       )}
 
-      <div className="relative z-10 mx-auto max-w-[1140px] px-5 pb-16 pt-12 md:px-8 md:pb-20 md:pt-16">
-        <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.05] px-3.5 py-1 text-[0.65rem] font-medium uppercase tracking-[0.22em] text-white/75">
-          <span className={`size-1.5 rounded-full ${ACCENT_DOT[accent]}`} />
-          {eyebrow}
-        </span>
+      <div className="relative z-10 mx-auto max-w-[1140px] px-5 pb-14 pt-24 sm:pt-28 md:px-8 md:pb-18">
+        <Link
+          href={backHref}
+          className="inline-flex items-center gap-2 text-[0.875rem] text-[#9ca2ae] transition-colors duration-200 hover:text-white"
+        >
+          <ArrowLeft className="size-4" />
+          <span>{backLabel}</span>
+        </Link>
 
-        <div className="mt-8 flex flex-col gap-8 md:flex-row md:gap-12">
-          <div className="relative mx-auto w-56 shrink-0 sm:w-64 md:mx-0">
-            <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-white/15 bg-signal-ink-soft shadow-2xl">
-              <Image
-                src={resolveImageUrl(imageUrl)}
-                alt={title}
-                fill
-                sizes="(max-width: 768px) 60vw, 256px"
-                className="object-cover"
-                priority
-              />
-            </div>
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-3xl font-medium leading-tight text-[#fbf9f5] sm:text-4xl md:text-5xl">
-              {title}
-            </h1>
-            {subtitle && <p className="mt-3 text-base text-white/65 md:text-lg">{subtitle}</p>}
-
-            <div className="mt-7 flex flex-wrap items-end gap-6">
-              <div className="rounded-xl border border-white/15 bg-white/[0.04] px-5 py-3 backdrop-blur-sm">
-                <p className="text-[0.6rem] font-medium uppercase tracking-[0.24em] text-white/50">
-                  SIGNAL SCORE
-                </p>
-                <p className="mt-1 font-display text-4xl font-normal leading-none tabular-nums text-[#fbf9f5] md:text-5xl">
-                  {formatScore(score)}
-                  <span className="ml-1 text-base text-white/35">/ 10</span>
-                </p>
+        <div className="liquid-glass mt-7 rounded-[26px] p-6 sm:p-8 md:p-10">
+          <div className="flex flex-col gap-8 md:flex-row md:items-start md:gap-11">
+            <div className="relative mx-auto shrink-0 md:mx-0">
+              <div
+                className={`relative ${ASPECT_CLASS[aspect]} overflow-hidden rounded-[18px] border border-white/18 bg-[#0c0d11] shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_28px_64px_-20px_rgba(0,0,0,0.95)]`}
+              >
+                <Image
+                  src={resolveImageUrl(imageUrl)}
+                  alt={title}
+                  fill
+                  sizes="(max-width: 768px) 60vw, 272px"
+                  className="object-cover"
+                  priority
+                />
               </div>
-              {genres && genres.length > 0 && (
-                <ul className="flex flex-wrap gap-2 pb-1">
-                  {genres.map((genre) => (
-                    <li
-                      key={genre}
-                      className="rounded-full border border-white/15 bg-white/[0.04] px-3 py-1 text-xs text-white/75"
-                    >
-                      {genre}
-                    </li>
-                  ))}
-                </ul>
-              )}
             </div>
 
-            {facts.length > 0 && (
-              <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/10 pt-6 text-sm sm:grid-cols-3">
-                {facts.map((fact) => (
-                  <div key={fact.label}>
-                    <dt className="text-[0.62rem] font-medium uppercase tracking-[0.2em] text-white/40">
-                      {fact.label}
-                    </dt>
-                    <dd className="mt-1 text-white/90">{fact.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
+            <div className="min-w-0 flex-1">
+              <h1 className="chrome-text text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl md:text-[2.75rem]">
+                {title}
+              </h1>
 
-            {children}
+              {subtitle && (
+                <p className="mt-3 text-base text-[#c3c8d2] md:text-lg">
+                  {subtitle}
+                  {genres && genres.length > 0 ? (
+                    <span className="text-[#787e8a]"> · {genres.join(' / ')}</span>
+                  ) : null}
+                </p>
+              )}
+
+              <div className="mt-6 flex items-baseline gap-2.5">
+                <span className="chrome-text text-4xl font-semibold leading-none tabular-nums md:text-5xl">
+                  {formatScore(score)}
+                </span>
+                <span className="text-sm text-[#787e8a]">/ 10</span>
+              </div>
+
+              {facts.length > 0 && (
+                <dl className="mt-7 grid grid-cols-2 gap-x-8 gap-y-5 border-t border-white/10 pt-6 sm:grid-cols-3">
+                  {facts.map((fact) => (
+                    <div key={fact.label}>
+                      <dt className="text-[0.8125rem] text-[#7e8490]">{fact.label}</dt>
+                      <dd className="mt-1 text-[0.9375rem] font-medium text-[#eef1f6]">{fact.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+
+              {children}
+            </div>
           </div>
         </div>
       </div>

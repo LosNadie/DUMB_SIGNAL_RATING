@@ -1,64 +1,49 @@
-import { Plus, Search } from 'lucide-react'
+'use client'
+
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 
 import type { CurrentUser } from '@/types/auth'
 
-import { SiteNav } from './site-nav'
-import { UserMenu } from './user-menu'
+const CHROME_NAV = [
+  { href: '/music', label: 'MUSIC' },
+  { href: '/anime', label: 'ANIME' },
+  { href: '/movie', label: 'MOVIE' },
+] as const
 
-export function SiteHeader({ user }: { user: CurrentUser | null }) {
-  const isCurator = user?.role === 'ADMIN' || user?.role === 'EDITOR'
+export function SiteHeader({ user: _user }: { user: CurrentUser | null }) {
+  void _user
+  const pathname = usePathname()
 
   return (
-    <header className="sticky top-0 z-40 border-b border-signal-border/80 bg-signal-bg/92 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-4 px-5 md:gap-8 md:px-8">
-        <Link
-          href="/"
-          className="group flex shrink-0 items-center gap-3 transition-opacity hover:opacity-75"
-        >
-          {/* Minimalist aperture / signal colophon mark */}
-          <span
-            aria-hidden
-            className="flex size-7 items-center justify-center rounded-full border border-signal-ink/75"
-          >
-            <span className="size-2 rounded-full bg-accent-terracotta transition-transform duration-300 group-hover:scale-125" />
-          </span>
-          <span className="signal-logo text-sm font-medium text-signal-ink sm:text-[0.95rem]">
-            DUMB
-          </span>
-        </Link>
-
-        <div className="hidden sm:block">
-          <SiteNav />
-        </div>
-
-        <div className="ml-auto flex items-center gap-2.5">
-          {isCurator && (
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center px-4 pt-7 sm:pt-9">
+      <nav aria-label="主导航" className="pointer-events-auto flex items-center gap-3 sm:gap-5">
+        {CHROME_NAV.map((item) => {
+          const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`)
+          return (
             <Link
-              href="/admin"
-              className="hidden items-center gap-1.5 rounded-full border border-accent-terracotta/40 bg-accent-terracotta/8 px-3.5 py-1.5 text-xs font-medium text-accent-terracotta transition-colors hover:bg-accent-terracotta hover:text-[#fbf9f5] md:inline-flex"
+              key={item.href}
+              href={item.href}
+              aria-current={isActive ? 'page' : undefined}
+              className={`group relative inline-flex rounded-full p-[1px] transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] ${
+                isActive
+                  ? 'bg-gradient-to-b from-white via-[#d4dbe6] to-white/85 shadow-[0_12px_34px_-8px_rgba(218,226,240,0.48)]'
+                  : 'bg-gradient-to-b from-white/45 via-white/14 to-white/28 shadow-[0_14px_34px_-14px_rgba(0,0,0,0.95)] hover:-translate-y-0.5 hover:shadow-[0_12px_34px_-8px_rgba(218,226,240,0.42)]'
+              }`}
             >
-              <Plus className="size-3.5" />
-              收录
+              <span
+                className={`relative inline-flex h-10 items-center justify-center overflow-hidden rounded-full px-5 text-[0.8125rem] font-medium tracking-[0.26em] backdrop-blur-xl transition-[background,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-11 sm:px-8 ${
+                  isActive
+                    ? 'bg-gradient-to-b from-[#ffffff] via-[#d7dce5] to-[#eff2f7] text-[#0d0e11] shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]'
+                    : 'bg-gradient-to-b from-[#26282e]/90 via-[#121316]/95 to-[#1c1e24]/92 text-[#dde1e8] shadow-[inset_0_1px_0_rgba(255,255,255,0.34),inset_0_-1px_0_rgba(0,0,0,0.65)] group-hover:from-[#ffffff] group-hover:via-[#d7dce5] group-hover:to-[#eff2f7] group-hover:text-[#0d0e11] group-hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]'
+                }`}
+              >
+                <span className="relative z-10 translate-x-[0.13em]">{item.label}</span>
+              </span>
             </Link>
-          )}
-
-          <Link
-            href="/search"
-            aria-label="搜索"
-            className="inline-flex h-9 items-center gap-2 rounded-full border border-signal-border bg-signal-panel-soft px-3.5 text-xs text-signal-muted transition-colors hover:border-signal-ink/40 hover:text-signal-ink"
-          >
-            <Search className="size-3.5" />
-            <span className="hidden sm:inline">搜索</span>
-          </Link>
-
-          <UserMenu user={user} />
-        </div>
-      </div>
-
-      <div className="flex items-center justify-center border-t border-signal-border/70 px-4 py-2 sm:hidden">
-        <SiteNav />
-      </div>
+          )
+        })}
+      </nav>
     </header>
   )
 }

@@ -44,35 +44,32 @@ export default async function ProfilePage() {
   ])
 
   return (
-    <div className="mx-auto max-w-[900px] px-5 py-12 md:px-8 md:py-16">
-      <div className="rounded-2xl bg-signal-ink p-8 text-[#fbf9f5] md:p-10">
-        <p className="text-[0.66rem] font-medium uppercase tracking-[0.24em] text-white/45">
-          Profile
-        </p>
-        <h1 className="mt-2 font-display text-4xl font-medium text-[#fbf9f5]">{user.username}</h1>
+    <div className="mx-auto max-w-[900px] px-5 pb-20 pt-10 md:px-8 md:pt-14">
+      <div className="chrome-panel rounded-2xl p-8 md:p-10">
+        <h1 className="chrome-text font-display text-4xl font-medium">{user.username}</h1>
 
         <dl className="mt-7 grid grid-cols-2 gap-6 border-t border-white/10 pt-6 text-sm sm:grid-cols-4">
           <div>
-            <dt className="text-[0.62rem] uppercase tracking-[0.2em] text-white/40">邮箱</dt>
-            <dd className="mt-1 break-all text-white/85">{user.email}</dd>
+            <dt className="text-[0.8125rem] text-[#7e8490]">邮箱</dt>
+            <dd className="mt-1 break-all text-[#eef1f6]">{user.email}</dd>
           </div>
           <div>
-            <dt className="text-[0.62rem] uppercase tracking-[0.2em] text-white/40">角色</dt>
-            <dd className="mt-1 text-white/85">{ROLE_LABEL[user.role] ?? user.role}</dd>
+            <dt className="text-[0.8125rem] text-[#7e8490]">角色</dt>
+            <dd className="mt-1 text-[#eef1f6]">{ROLE_LABEL[user.role] ?? user.role}</dd>
           </div>
           <div>
-            <dt className="text-[0.62rem] uppercase tracking-[0.2em] text-white/40">评论</dt>
-            <dd className="mt-1 font-display text-lg tabular-nums text-[#fbf9f5]">
+            <dt className="text-[0.8125rem] text-[#7e8490]">评论</dt>
+            <dd className="mt-1 font-display text-lg tabular-nums text-[#eef1f6]">
               {comments.length}
             </dd>
           </div>
           {(user.role === 'ADMIN' || user.role === 'EDITOR') && (
             <div>
-              <dt className="text-[0.62rem] uppercase tracking-[0.2em] text-white/40">工作台</dt>
+              <dt className="text-[0.8125rem] text-[#7e8490]">工作台</dt>
               <dd className="mt-1">
                 <Link
                   href="/admin"
-                  className="inline-block rounded-full border border-white/25 px-3 py-0.5 text-xs font-medium text-[#fbf9f5] transition-colors hover:bg-[#f5f3ee] hover:text-signal-ink"
+                  className="chrome-control inline-block rounded-full px-3.5 py-1 text-[0.8125rem] font-medium text-[#eef1f6] transition-[border-color,color] duration-200 hover:border-white/45 hover:text-white"
                 >
                   收藏后台 →
                 </Link>
@@ -82,12 +79,12 @@ export default async function ProfilePage() {
         </dl>
       </div>
 
-      <section className="mt-10 rounded-2xl border border-signal-border bg-signal-panel-soft p-6 md:p-8">
-        <h2 className="signal-label">我的评论</h2>
+      <section className="chrome-panel mt-8 rounded-2xl p-6 md:p-8">
+        <h2 className="font-display text-xl font-medium text-[#eef1f6]">我的评论</h2>
         {comments.length === 0 ? (
-          <p className="mt-4 text-sm text-signal-dim">还没有发表过评论。</p>
+          <p className="mt-4 text-[0.9375rem] text-[#8d939f]">还没有发表过评论。</p>
         ) : (
-          <ul className="mt-4 divide-y divide-signal-border">
+          <ul className="mt-4 divide-y divide-white/10">
             {comments.map((comment) => {
               const target = comment.review
                 ? { href: `/music/${comment.review.slug}`, label: comment.review.title }
@@ -102,18 +99,20 @@ export default async function ProfilePage() {
                     {target ? (
                       <Link
                         href={target.href}
-                        className="text-sm font-medium text-signal-ink hover:text-accent-terracotta"
+                        className="text-[0.9375rem] font-medium text-[#eef1f6] transition-colors duration-200 hover:text-white"
                       >
                         {target.label}
                       </Link>
                     ) : (
-                      <span className="text-sm text-signal-dim">内容已删除</span>
+                      <span className="text-[0.9375rem] text-[#7c828f]">内容已删除</span>
                     )}
-                    <time className="text-xs text-signal-dim">
+                    <time className="text-[0.8125rem] text-[#7c828f]">
                       {formatDateTime(comment.createdAt)}
                     </time>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-sm text-signal-muted">{comment.content}</p>
+                  <p className="mt-1.5 line-clamp-2 text-[0.9375rem] text-[#9ca2ae]">
+                    {comment.content}
+                  </p>
                 </li>
               )
             })}
@@ -122,24 +121,18 @@ export default async function ProfilePage() {
       </section>
 
       {reviews.length > 0 && (
-        <section className="mt-8 rounded-2xl border border-signal-border bg-signal-panel-soft p-6 md:p-8">
-          <h2 className="signal-label">我收藏的乐评</h2>
-          <ul className="mt-4 divide-y divide-signal-border">
+        <section className="chrome-panel mt-8 rounded-2xl p-6 md:p-8">
+          <h2 className="font-display text-xl font-medium text-[#eef1f6]">我收藏的乐评</h2>
+          <ul className="mt-4 divide-y divide-white/10">
             {reviews.map((review) => (
-              <li key={review.id} className="flex items-baseline justify-between py-3">
+              <li key={review.id} className="flex items-baseline justify-between py-3.5">
                 <Link
                   href={`/music/${review.slug}`}
-                  className="text-sm font-medium text-signal-ink hover:text-accent-terracotta"
+                  className="text-[0.9375rem] font-medium text-[#eef1f6] transition-colors duration-200 hover:text-white"
                 >
                   {review.title}
                 </Link>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[0.64rem] font-medium ${
-                    review.status === 'PUBLISHED'
-                      ? 'bg-accent-pine/12 text-accent-pine'
-                      : 'bg-signal-panel text-signal-muted'
-                  }`}
-                >
+                <span className="text-[0.8125rem] text-[#9ca2ae]">
                   {review.status === 'PUBLISHED' ? '已发布' : '草稿'}
                 </span>
               </li>

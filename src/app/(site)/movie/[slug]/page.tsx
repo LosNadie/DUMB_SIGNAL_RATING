@@ -1,14 +1,15 @@
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 
+import { CoverCard } from '@/components/catalog/cover-card'
 import { CommentSection } from '@/components/detail/comment-section'
 import { DetailHero } from '@/components/detail/detail-hero'
 import { Prose } from '@/components/detail/prose'
 import { ViewTracker } from '@/components/detail/view-tracker'
 import { JsonLd } from '@/components/seo/json-ld'
-import { listComments } from '@/lib/data/comments'
-import { getMovieById, getMovieBySlug } from '@/lib/data/movies'
 import { getCurrentUser } from '@/lib/auth/session'
+import { listComments } from '@/lib/data/comments'
+import { getMovieById, getMovieBySlug, listRelatedMovies } from '@/lib/data/movies'
 import { formatDate, formatViews } from '@/lib/format'
 import { breadcrumbJsonLd, movieJsonLd } from '@/lib/seo/jsonld'
 import { buildMetadata, contentTitle } from '@/lib/seo/metadata'
@@ -39,7 +40,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     type: 'article',
     publishedTime: movie.publishedAt,
     modifiedTime: movie.updatedAt,
-    keywords: [movie.title, movie.director, ...movie.genres.map((genre) => genre.name), '电影', '影评'],
+    keywords: [
+      movie.title,
+      movie.director,
+      ...movie.genres.map((genre) => genre.name),
+      '电影',
+      '影评',
+    ],
   })
 }
 
@@ -49,7 +56,11 @@ export default async function MovieDetailPage({ params }: PageProps) {
   if (!movie) notFound()
   if (legacyId) permanentRedirect(`/movie/${movie.slug}`)
 
-  const [comments, user] = await Promise.all([listComments('MOVIE', movie.id), getCurrentUser()])
+  const [comments, user, related] = await Promise.all([
+    listComments('MOVIE', movie.id),
+    getCurrentUser(),
+    listRelatedMovies(movie.id, 3),
+  ])
   const path = `/movie/${movie.slug}`
   const description = movie.excerpt ?? ''
 
@@ -80,7 +91,9 @@ export default async function MovieDetailPage({ params }: PageProps) {
 
       <DetailHero
         accent="movie"
-        eyebrow={`MOVIE / ARCHIVE${movie.releaseDate ? ` / ${formatDate(movie.releaseDate).slice(0, 4)}` : ''}`}
+        aspect="poster"
+        backHref="/movie"
+        backLabel="返回电影与银幕"
         title={movie.title}
         subtitle={movie.director}
         score={Number(movie.score)}
@@ -88,16 +101,19 @@ export default async function MovieDetailPage({ params }: PageProps) {
         backgroundImage={movie.backgroundImage || movie.coverImage}
         genres={movie.genres.map((genre) => genre.name)}
         facts={[
-          { label: '年份', value: movie.releaseDate ? formatDate(movie.releaseDate).slice(0, 4) : '未知' },
+          {
+            label: '上映年份',
+            value: movie.releaseDate ? formatDate(movie.releaseDate).slice(0, 4) : '未知',
+          },
           { label: '导演', value: movie.director },
-          { label: '地区', value: movie.region || '—' },
-          { label: '演员', value: movie.actors.slice(0, 3).join(' / ') || '—' },
-          { label: '发布', value: movie.publishedAt ? formatDate(movie.publishedAt) : '—' },
-          { label: '浏览', value: formatViews(movie.views) },
+          { label: '制片地区', value: movie.region || '未知' },
+          { label: '主演', value: movie.actors.slice(0, 3).join(' / ') || '未知' },
+          { label: '发布日期', value: movie.publishedAt ? formatDate(movie.publishedAt) : '未知' },
+          { label: '阅读次数', value: formatViews(movie.views) },
         ]}
       />
 
-      <article className="mx-auto max-w-[760px] px-5 py-12 md:px-8 md:py-16">
+      <article className="mx-auto max-w-[780px] px-5 py-12 md:px-8 md:py-16">
         <Prose html={movie.contentHtml} />
         <CommentSection
           targetType="MOVIE"
@@ -107,6 +123,33 @@ export default async function MovieDetailPage({ params }: PageProps) {
           user={user}
         />
       </article>
+
+      {related.length > 0 && (
+        <section className="mx-auto max-w-[1140px] border-t border-white/10 px-5 py-14 md:px-8 md:py-18">
+          <h2 className="font-display text-2xl font-medium text-[#f5f3ee]">更多银幕笔记</h2>
+          <div className="mt-8 grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:gap-x-7">
+            {related.map((item) => (
+              <CoverCard
+                key={item.id}
+                accent="movie"
+                aspect="poster"
+                href={`/movie/${item.slug}`}
+                title={item.title}
+                meta={item.director}
+                submeta={[
+                  item.region,
+                  item.releaseDate ? String(new Date(item.releaseDate).getUTCFullYear()) : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                imageUrl={item.coverImage || item.backgroundImage}
+                score={Number(item.score)}
+                genres={item.genres.map((genre) => genre.name)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
     </>
   )
 }

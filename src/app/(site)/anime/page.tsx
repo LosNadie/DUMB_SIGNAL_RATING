@@ -2,8 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { CatalogFilters } from '@/components/catalog/catalog-filters'
-import { CatalogHeader } from '@/components/catalog/catalog-header'
-import { CoverCard } from '@/components/catalog/cover-card'
+import { LiquidCardDeck } from '@/components/catalog/liquid-card-deck'
 import { CatalogPagination } from '@/components/catalog/pagination'
 import { JsonLd } from '@/components/seo/json-ld'
 import { listAnime, listAnimeYears } from '@/lib/data/anime'
@@ -22,8 +21,8 @@ export async function generateMetadata({
   const filters = parseListFilters(await searchParams, { withYear: true })
 
   return buildMetadata({
-    title: '动漫',
-    description: '动漫档案：从奇幻冒险到日常治愈，按年份、风格与评分检索 DUMB SIGNAL 的动漫记录。',
+    title: 'ANIME',
+    description: 'DUMB ANIME',
     path: canonicalListPath(filters, BASE),
     noindex: Boolean(filters.q),
     ...(hasActiveFilters(filters) ? {} : { keywords: ['动漫', '动画推荐', '番剧评分'] }),
@@ -42,67 +41,58 @@ export default async function AnimeListPage({
     listAnimeYears(),
   ])
 
+  const deckItems = items.map((anime) => ({
+    id: anime.id,
+    href: `/anime/${anime.slug}`,
+    title: anime.title,
+    meta: anime.studio,
+    submeta: anime.releaseDate ? String(new Date(anime.releaseDate).getUTCFullYear()) : undefined,
+    excerpt: anime.excerpt,
+    imageUrl: anime.coverImage || anime.backgroundImage,
+    score: Number(anime.score),
+    genres: anime.genres.map((genre) => genre.name),
+  }))
+
   return (
-    <div className="mx-auto max-w-[1280px] px-5 md:px-8">
+    <div className="mx-auto max-w-[1320px] px-5 pb-16 pt-24 sm:pt-28 md:px-8">
       <JsonLd
         data={breadcrumbJsonLd([
           { name: '首页', path: '/' },
-          { name: '动漫', path: BASE },
+          { name: 'ANIME', path: BASE },
         ])}
       />
-
-      <CatalogHeader
-        accent="anime"
-        label="02 · ANIME / ARCHIVE"
-        title="动漫与番剧"
-        description="在故事结束之后，我们才开始理解它。按年份、类型与评分翻阅动漫收藏。"
-        count={total}
-      />
+      <h1 className="sr-only">ANIME</h1>
 
       <CatalogFilters
         basePath={BASE}
         filters={filters}
         genres={genres.map((genre) => ({ label: genre.name, value: genre.slug }))}
         sortLabel="排序"
-        genreLabel="全部类型"
+        genreLabel="类型"
         searchPlaceholder="搜索作品或制作公司…"
         total={total}
         extra={{
           label: '年份',
           name: 'year',
-          placeholder: '全部年份',
+          placeholder: '年份',
           options: years.map((year) => ({ label: String(year), value: String(year) })),
         }}
       />
 
-      {items.length === 0 ? (
-        <div className="py-24 text-center">
-          <p className="text-sm uppercase tracking-[0.2em] text-signal-dim">没有匹配的动漫</p>
-          <Link href={BASE} className="mt-4 inline-block text-xs text-signal-muted underline underline-offset-4 hover:text-white">
-            查看全部
+      {deckItems.length === 0 ? (
+        <div className="liquid-glass mt-8 rounded-[24px] py-20 text-center">
+          <Link
+            href={BASE}
+            className="text-[0.875rem] font-medium text-[#dde1e8] underline decoration-white/30 underline-offset-4 transition-colors duration-200 hover:text-white"
+          >
+            重置筛选
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-x-5 gap-y-10 py-10 sm:grid-cols-3 lg:grid-cols-4">
-          {items.map((anime, index) => (
-            <CoverCard
-              key={anime.id}
-              accent="anime"
-              href={`/anime/${anime.slug}`}
-              title={anime.title}
-              meta={anime.studio}
-              imageUrl={anime.coverImage || anime.backgroundImage}
-              score={Number(anime.score)}
-              eyebrow={`ANIME / ${anime.releaseDate ? new Date(anime.releaseDate).getFullYear() : 'ARCHIVE'}`}
-              genres={anime.genres.map((genre) => genre.name)}
-              priority={index < 4}
-            />
-          ))}
-        </div>
+        <LiquidCardDeck items={deckItems} ctaLabel="查看档案" />
       )}
 
       <CatalogPagination basePath={BASE} filters={filters} page={page} pageCount={pageCount} />
-      <div className="h-16" />
     </div>
   )
 }

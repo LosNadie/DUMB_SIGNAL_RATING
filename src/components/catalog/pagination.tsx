@@ -16,28 +16,27 @@ export function CatalogPagination({
   if (pageCount <= 1) return null
 
   const href = (target: number) => buildListQuery({ ...filters, page: target }, basePath)
-
   const pages = buildPageWindow(page, pageCount)
 
   return (
-    <nav aria-label="分页" className="mt-14 flex items-center justify-center gap-1.5">
+    <nav aria-label="分页" className="mt-14 flex items-center justify-center gap-2">
       {page > 1 ? (
         <Link
           href={href(page - 1)}
           rel="prev"
-          className="rounded-full border border-signal-border bg-signal-panel-soft px-4 py-2 text-xs font-medium text-signal-ink transition-colors hover:border-signal-ink hover:bg-signal-ink hover:text-[#fbf9f5]"
+          className="chrome-control rounded-full px-4 py-2 text-[0.875rem] font-medium text-[#dde1e8] transition-[border-color,color] duration-200 hover:border-white/40 hover:text-white"
         >
           上一页
         </Link>
       ) : (
-        <span className="rounded-full border border-signal-border/60 px-4 py-2 text-xs text-signal-dim/50">
+        <span className="rounded-full border border-white/8 px-4 py-2 text-[0.875rem] text-[#5e636d]">
           上一页
         </span>
       )}
 
       {pages.map((entry, index) =>
         entry === null ? (
-          <span key={`gap-${index}`} className="px-2 text-signal-dim">
+          <span key={`gap-${index}`} className="px-2 text-[#767c88]">
             …
           </span>
         ) : (
@@ -47,8 +46,8 @@ export function CatalogPagination({
             aria-current={entry === page ? 'page' : undefined}
             className={
               entry === page
-                ? 'inline-flex size-9 items-center justify-center rounded-full bg-signal-ink font-display text-xs text-[#fbf9f5]'
-                : 'inline-flex size-9 items-center justify-center rounded-full text-xs text-signal-muted transition-colors hover:bg-signal-panel hover:text-signal-ink'
+                ? 'chrome-button-solid inline-flex size-9 items-center justify-center rounded-full font-display text-[0.875rem] tabular-nums'
+                : 'inline-flex size-9 items-center justify-center rounded-full text-[0.875rem] tabular-nums text-[#9ca2ae] transition-[background-color,color] duration-200 hover:bg-white/[0.08] hover:text-white'
             }
           >
             {entry}
@@ -60,12 +59,12 @@ export function CatalogPagination({
         <Link
           href={href(page + 1)}
           rel="next"
-          className="rounded-full border border-signal-border bg-signal-panel-soft px-4 py-2 text-xs font-medium text-signal-ink transition-colors hover:border-signal-ink hover:bg-signal-ink hover:text-[#fbf9f5]"
+          className="chrome-control rounded-full px-4 py-2 text-[0.875rem] font-medium text-[#dde1e8] transition-[border-color,color] duration-200 hover:border-white/40 hover:text-white"
         >
           下一页
         </Link>
       ) : (
-        <span className="rounded-full border border-signal-border/60 px-4 py-2 text-xs text-signal-dim/50">
+        <span className="rounded-full border border-white/8 px-4 py-2 text-[0.875rem] text-[#5e636d]">
           下一页
         </span>
       )}
@@ -73,10 +72,11 @@ export function CatalogPagination({
   )
 }
 
-/** 1 … 4 5 [6] 7 8 … 20 */
 function buildPageWindow(page: number, pageCount: number): (number | null)[] {
   const window = new Set<number>([1, pageCount, page - 1, page, page + 1])
-  const sorted = [...window].filter((value) => value >= 1 && value <= pageCount).sort((a, b) => a - b)
+  const sorted = [...window]
+    .filter((value) => value >= 1 && value <= pageCount)
+    .sort((a, b) => a - b)
 
   const result: (number | null)[] = []
   let previous = 0
