@@ -127,7 +127,7 @@ export async function saveReview(input: ReviewFormInput, authorId: number, id?: 
     : await prisma.review.create({ data })
 
   revalidateContent(
-    ['/music', `/music/${review.slug}`, '/', '/sitemap.xml'],
+    ['/myside', `/music/${review.slug}`, '/', '/sitemap.xml'],
     ['reviews', `review:${review.id}`, 'home', 'sitemap'],
   )
 
@@ -138,7 +138,7 @@ export async function deleteReview(id: number) {
   const review = await prisma.review.findUnique({ where: { id }, select: { slug: true } })
   if (!review) return
   await prisma.review.delete({ where: { id } })
-  revalidateContent(['/music', `/music/${review.slug}`, '/', '/sitemap.xml'], ['reviews', 'home', 'sitemap'])
+  revalidateContent(['/myside', `/music/${review.slug}`, '/', '/sitemap.xml'], ['reviews', 'home', 'sitemap'])
 }
 
 // ---------------------------------------------------------------------------
@@ -181,7 +181,7 @@ export async function saveAnime(input: AnimeFormInput, authorId: number, id?: nu
     : await prisma.anime.create({ data: { ...data, genres: { connect: genres } } })
 
   revalidateContent(
-    ['/anime', `/anime/${anime.slug}`, '/', '/sitemap.xml'],
+    ['/myside', `/anime/${anime.slug}`, '/', '/sitemap.xml'],
     ['anime', `anime:${anime.id}`, 'home', 'sitemap'],
   )
 
@@ -192,7 +192,7 @@ export async function deleteAnime(id: number) {
   const anime = await prisma.anime.findUnique({ where: { id }, select: { slug: true } })
   if (!anime) return
   await prisma.anime.delete({ where: { id } })
-  revalidateContent(['/anime', `/anime/${anime.slug}`, '/', '/sitemap.xml'], ['anime', 'home', 'sitemap'])
+  revalidateContent(['/myside', `/anime/${anime.slug}`, '/', '/sitemap.xml'], ['anime', 'home', 'sitemap'])
 }
 
 // ---------------------------------------------------------------------------
@@ -237,7 +237,7 @@ export async function saveMovie(input: MovieFormInput, authorId: number, id?: nu
     : await prisma.movie.create({ data: { ...data, genres: { connect: genres } } })
 
   revalidateContent(
-    ['/movie', `/movie/${movie.slug}`, '/', '/sitemap.xml'],
+    ['/myside', `/movie/${movie.slug}`, '/', '/sitemap.xml'],
     ['movies', `movie:${movie.id}`, 'home', 'sitemap'],
   )
 
@@ -248,7 +248,7 @@ export async function deleteMovie(id: number) {
   const movie = await prisma.movie.findUnique({ where: { id }, select: { slug: true } })
   if (!movie) return
   await prisma.movie.delete({ where: { id } })
-  revalidateContent(['/movie', `/movie/${movie.slug}`, '/', '/sitemap.xml'], ['movies', 'home', 'sitemap'])
+  revalidateContent(['/myside', `/movie/${movie.slug}`, '/', '/sitemap.xml'], ['movies', 'home', 'sitemap'])
 }
 
 // ---------------------------------------------------------------------------

@@ -75,7 +75,7 @@ export default async function AnimeDetailPage({ params }: PageProps) {
           }),
           breadcrumbJsonLd([
             { name: '首页', path: '/' },
-            { name: '动漫', path: '/anime' },
+            { name: '动漫', path: '/myside#anime' },
             { name: anime.title, path },
           ]),
         ]}
@@ -85,7 +85,7 @@ export default async function AnimeDetailPage({ params }: PageProps) {
       <DetailHero
         accent="anime"
         aspect="portrait"
-        backHref="/anime"
+        backHref="/myside#anime"
         backLabel="返回动漫与番剧"
         title={anime.title}
         subtitle={anime.studio}

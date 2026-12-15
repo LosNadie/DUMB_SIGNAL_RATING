@@ -37,6 +37,16 @@ const nextConfig: NextConfig = {
     ],
   },
 
+  // The three former catalogue pages now live on the single archive page.
+  // Old links (and search-engine hits) land on the matching shelf.
+  async redirects() {
+    return [
+      { source: '/music', destination: '/myside#music', permanent: true },
+      { source: '/anime', destination: '/myside#anime', permanent: true },
+      { source: '/movie', destination: '/myside#movie', permanent: true },
+    ]
+  },
+
   async headers() {
     return [
       {

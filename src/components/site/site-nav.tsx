@@ -3,11 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-const NAV = [
-  { href: '/music', label: 'MUSIC' },
-  { href: '/anime', label: 'ANIME' },
-  { href: '/movie', label: 'MOVIE' },
-] as const
+const NAV = [{ href: '/myside', label: 'MYSIDE' }] as const
 
 export function SiteNav() {
   const pathname = usePathname()

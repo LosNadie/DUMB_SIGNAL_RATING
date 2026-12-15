@@ -63,3 +63,10 @@ dumb-backend/target/
 dumb-backend/uploads/
 dumb-backend/src/main/resources/static/
 *.class
+
+# local legacy dev stacks (not part of the Next.js app)
+/dumb-backend/
+/dumb-frontend/
+
+# local workspace scratch/memory
+/.workbuddy/

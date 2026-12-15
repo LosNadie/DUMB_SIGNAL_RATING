@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Input, Label } from '@/components/ui/input'
-import { resolveImageUrl } from '@/lib/images'
+import { isExternalImageUrl, resolveImageUrl } from '@/lib/images'
 
 /**
  * Uploads a file to /api/admin/upload and stores the returned `/uploads/...`
@@ -82,7 +82,14 @@ export function ImageUploader({
       </div>
       {value && (
         <div className="relative mt-2 h-28 w-20 overflow-hidden border border-signal-border bg-signal-panel">
-          <Image src={resolveImageUrl(value)} alt="预览" fill sizes="80px" className="object-cover" />
+          <Image
+            src={resolveImageUrl(value)}
+            alt="预览"
+            fill
+            unoptimized={isExternalImageUrl(resolveImageUrl(value))}
+            sizes="80px"
+            className="object-cover"
+          />
         </div>
       )}
     </div>

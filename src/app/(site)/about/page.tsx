@@ -16,17 +16,17 @@ export const metadata: Metadata = buildMetadata({
 
 const PILLARS = [
   {
-    href: '/music',
+    href: '/myside#music',
     title: '音乐与专辑',
     description: '以专辑为单位记录编曲层次、声音质地与曲目表，支持 Last.fm 资料拉取。',
   },
   {
-    href: '/anime',
+    href: '/myside#anime',
     title: '动漫与番剧',
     description: '聚焦作画、分镜演出与配乐余温，支持 AniList 元数据一键导入。',
   },
   {
-    href: '/movie',
+    href: '/myside#movie',
     title: '电影与银幕',
     description: '从作者电影到类型片，结合 TMDB 资料留存银幕上的个人观影坐标。',
   },

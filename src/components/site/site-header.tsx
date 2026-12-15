@@ -5,11 +5,10 @@ import { usePathname } from 'next/navigation'
 
 import type { CurrentUser } from '@/types/auth'
 
-const CHROME_NAV = [
-  { href: '/music', label: 'MUSIC' },
-  { href: '/anime', label: 'ANIME' },
-  { href: '/movie', label: 'MOVIE' },
-] as const
+const CHROME_NAV = [{ href: '/myside', label: 'MYSIDE' }] as const
+
+/** The three collection paths feed the one archive page, so they light it up too. */
+const ARCHIVE_PREFIXES = ['/myside', '/music', '/anime', '/movie'] as const
 
 export function SiteHeader({ user: _user }: { user: CurrentUser | null }) {
   void _user
@@ -19,7 +18,9 @@ export function SiteHeader({ user: _user }: { user: CurrentUser | null }) {
     <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center px-4 pt-7 sm:pt-9">
       <nav aria-label="主导航" className="pointer-events-auto flex items-center gap-3 sm:gap-5">
         {CHROME_NAV.map((item) => {
-          const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`)
+          const isActive = ARCHIVE_PREFIXES.some(
+            (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+          )
           return (
             <Link
               key={item.href}

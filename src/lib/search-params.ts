@@ -112,9 +112,3 @@ export function toOrderBy(filters: ListFilters): PrismaOrderBy[] {
       : { publishedAt: filters.order }
   return [primary, { id: 'desc' }]
 }
-
-export const LIST_BASES = {
-  music: '/music',
-  anime: '/anime',
-  movie: '/movie',
-} as const

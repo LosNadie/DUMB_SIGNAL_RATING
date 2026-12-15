@@ -24,6 +24,7 @@ export const reviewCardSelect = {
   slug: true,
   title: true,
   excerpt: true,
+  tracks: true,
   coverImage: true,
   score: true,
   publishedAt: true,

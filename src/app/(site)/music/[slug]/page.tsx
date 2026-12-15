@@ -90,7 +90,7 @@ export default async function ReviewDetailPage({ params }: PageProps) {
           }),
           breadcrumbJsonLd([
             { name: '首页', path: '/' },
-            { name: '音乐乐评', path: '/music' },
+            { name: '音乐乐评', path: '/myside#music' },
             { name: review.album.title, path },
           ]),
         ]}
@@ -100,7 +100,7 @@ export default async function ReviewDetailPage({ params }: PageProps) {
       <DetailHero
         accent="music"
         aspect="square"
-        backHref="/music"
+        backHref="/myside#music"
         backLabel="返回音乐与专辑"
         title={review.album.title}
         subtitle={review.album.artist}

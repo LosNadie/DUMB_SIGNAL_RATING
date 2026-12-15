@@ -82,7 +82,7 @@ export default async function MovieDetailPage({ params }: PageProps) {
           }),
           breadcrumbJsonLd([
             { name: '首页', path: '/' },
-            { name: '电影', path: '/movie' },
+            { name: '电影', path: '/myside#movie' },
             { name: movie.title, path },
           ]),
         ]}
@@ -92,7 +92,7 @@ export default async function MovieDetailPage({ params }: PageProps) {
       <DetailHero
         accent="movie"
         aspect="poster"
-        backHref="/movie"
+        backHref="/myside#movie"
         backLabel="返回电影与银幕"
         title={movie.title}
         subtitle={movie.director}

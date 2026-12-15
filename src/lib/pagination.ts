@@ -1,5 +1,10 @@
 export const DEFAULT_PAGE_SIZE = 24
 export const MAX_PAGE = 500
+/**
+ * Catalog pages render a single continuous card deck instead of paginated
+ * grids, so the whole (filtered) catalog is fetched in one request.
+ */
+export const DECK_PAGE_SIZE = 200
 
 export interface Pagination {
   page: number

@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 import { deleteContentAction } from '@/actions/admin/content'
 import { formatDateTime } from '@/lib/format'
-import { resolveImageUrl } from '@/lib/images'
+import { isExternalImageUrl, resolveImageUrl } from '@/lib/images'
 
 export interface AdminRow {
   id: number
@@ -66,6 +66,7 @@ export function AdminTable({
               src={resolveImageUrl(row.coverImage)}
               alt=""
               fill
+              unoptimized={isExternalImageUrl(resolveImageUrl(row.coverImage))}
               sizes="48px"
               className="object-cover"
             />

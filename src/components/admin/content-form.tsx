@@ -21,7 +21,7 @@ const RichEditor = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="min-h-[300px] border border-signal-border bg-signal-panel p-4 text-xs text-signal-dim">
+      <div className="min-h-[300px] rounded-xl border border-signal-border bg-signal-panel-soft p-4 text-xs text-signal-dim">
         编辑器加载中…
       </div>
     ),
@@ -61,10 +61,36 @@ const ACTIONS = {
   movie: saveMovieAction,
 } as const
 
+function normalizeTracksText(raw: string): string {
+  if (raw.includes('\n')) return raw
+  return raw
+    .split(/\s*\/\s*/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .join('\n')
+}
+
 export function ContentForm({ kind, values }: { kind: ContentKind; values?: ContentFormValues }) {
   const [state, action, pending] = useActionState(ACTIONS[kind], initialState)
   const [status, setStatus] = useState(values?.status ?? 'DRAFT')
-  const [draft, setDraft] = useState<AiDraft | null>(null)
+
+  // Fully controlled state so Last.fm / AniList / TMDB / AI autofills update every input immediately
+  const [artist, setArtist] = useState(values?.artist ?? '')
+  const [albumTitle, setAlbumTitle] = useState(values?.albumTitle ?? '')
+  const [label, setLabel] = useState(values?.label ?? '')
+  const [title, setTitle] = useState(values?.title ?? '')
+  const [studio, setStudio] = useState(values?.studio ?? '')
+  const [director, setDirector] = useState(values?.director ?? '')
+  const [region, setRegion] = useState(values?.region ?? '')
+  const [actorsText, setActorsText] = useState(values?.actors?.join('，') ?? '')
+  const [releaseDate, setReleaseDate] = useState(values?.releaseDate?.slice(0, 10) ?? '')
+  const [score, setScore] = useState(String(values?.score ?? 8.5))
+  const [slug, setSlug] = useState(values?.slug ?? '')
+  const [coverImage, setCoverImage] = useState(values?.coverImage ?? '')
+  const [backgroundImage, setBackgroundImage] = useState(values?.backgroundImage ?? '')
+  const [tracksText, setTracksText] = useState(values?.tracks?.join('\n') ?? '')
+  const [mvUrl, setMvUrl] = useState(values?.mvUrl ?? '')
+  const [excerpt, setExcerpt] = useState(values?.excerpt ?? '')
   const [genres, setGenres] = useState<string[]>(values?.genres ?? [])
   const [contentHtml, setContentHtml] = useState(values?.contentHtml ?? '')
 
@@ -73,16 +99,31 @@ export function ContentForm({ kind, values }: { kind: ContentKind; values?: Cont
   }, [state.error])
 
   function applyDraft(next: AiDraft) {
-    setDraft(next)
+    if (next.artist) setArtist(next.artist)
+    if (next.albumTitle) setAlbumTitle(next.albumTitle)
+    if (next.title) setTitle(next.title)
+    if (next.studio) setStudio(next.studio)
+    if (next.director) setDirector(next.director)
+    if (next.region) setRegion(next.region)
+    if (next.actors) setActorsText(next.actors)
+    if (next.releaseDate) {
+      setReleaseDate(next.releaseDate.slice(0, 10))
+    } else if (next.year && /^\d{4}$/.test(next.year)) {
+      setReleaseDate(`${next.year}-01-01`)
+    }
+    if (next.score !== undefined && Number.isFinite(Number(next.score))) {
+      setScore(String(next.score))
+    }
+    if (next.coverImage) setCoverImage(next.coverImage)
+    if (next.backgroundImage) setBackgroundImage(next.backgroundImage)
+    if (next.tracks) setTracksText(normalizeTracksText(next.tracks))
     if (next.genres?.length) setGenres(next.genres)
-    if (next.content) setContentHtml(next.content)
+    const body = next.content || next.description
+    if (body) setContentHtml(body)
   }
 
-  const v = (key: keyof ContentFormValues, fallback = '') =>
-    (draft?.[key as keyof AiDraft] as string | undefined) ?? (values?.[key] as string | undefined) ?? fallback
-
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
       <form action={action} className="space-y-8">
         {values?.id && <input type="hidden" name="id" value={values.id} />}
         <input type="hidden" name="status" value={status} />
@@ -92,29 +133,58 @@ export function ContentForm({ kind, values }: { kind: ContentKind; values?: Cont
             <>
               <div>
                 <Label htmlFor="artist">艺人</Label>
-                <Input id="artist" name="artist" defaultValue={v('artist')} required />
+                <Input
+                  id="artist"
+                  name="artist"
+                  value={artist}
+                  onChange={(e) => setArtist(e.target.value)}
+                  required
+                />
                 <FieldError>{state.fieldErrors?.artist}</FieldError>
               </div>
               <div>
                 <Label htmlFor="albumTitle">专辑名</Label>
-                <Input id="albumTitle" name="albumTitle" defaultValue={v('albumTitle')} required />
+                <Input
+                  id="albumTitle"
+                  name="albumTitle"
+                  value={albumTitle}
+                  onChange={(e) => setAlbumTitle(e.target.value)}
+                  required
+                />
                 <FieldError>{state.fieldErrors?.albumTitle}</FieldError>
               </div>
               <div>
                 <Label htmlFor="label">厂牌</Label>
-                <Input id="label" name="label" defaultValue={v('label')} />
+                <Input
+                  id="label"
+                  name="label"
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                />
               </div>
             </>
           ) : kind === 'anime' ? (
             <>
               <div>
                 <Label htmlFor="title">标题</Label>
-                <Input id="title" name="title" defaultValue={v('title')} required />
+                <Input
+                  id="title"
+                  name="title"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  required
+                />
                 <FieldError>{state.fieldErrors?.title}</FieldError>
               </div>
               <div>
                 <Label htmlFor="studio">制作公司</Label>
-                <Input id="studio" name="studio" defaultValue={v('studio')} required />
+                <Input
+                  id="studio"
+                  name="studio"
+                  value={studio}
+                  onChange={(e) => setStudio(e.target.value)}
+                  required
+                />
                 <FieldError>{state.fieldErrors?.studio}</FieldError>
               </div>
             </>
@@ -122,24 +192,42 @@ export function ContentForm({ kind, values }: { kind: ContentKind; values?: Cont
             <>
               <div>
                 <Label htmlFor="title">片名</Label>
-                <Input id="title" name="title" defaultValue={v('title')} required />
+                <Input
+                  id="title"
+                  name="title"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  required
+                />
                 <FieldError>{state.fieldErrors?.title}</FieldError>
               </div>
               <div>
                 <Label htmlFor="director">导演</Label>
-                <Input id="director" name="director" defaultValue={v('director')} required />
+                <Input
+                  id="director"
+                  name="director"
+                  value={director}
+                  onChange={(e) => setDirector(e.target.value)}
+                  required
+                />
                 <FieldError>{state.fieldErrors?.director}</FieldError>
               </div>
               <div>
                 <Label htmlFor="region">地区</Label>
-                <Input id="region" name="region" defaultValue={v('region')} />
+                <Input
+                  id="region"
+                  name="region"
+                  value={region}
+                  onChange={(e) => setRegion(e.target.value)}
+                />
               </div>
               <div>
                 <Label htmlFor="actorsText">演员（逗号分隔）</Label>
                 <Input
                   id="actorsText"
                   name="actorsText"
-                  defaultValue={draft?.actors ?? values?.actors?.join('，') ?? ''}
+                  value={actorsText}
+                  onChange={(e) => setActorsText(e.target.value)}
                 />
               </div>
             </>
@@ -151,9 +239,8 @@ export function ContentForm({ kind, values }: { kind: ContentKind; values?: Cont
               id="releaseDate"
               name="releaseDate"
               type="date"
-              defaultValue={
-                (draft?.releaseDate ?? values?.releaseDate)?.slice(0, 10) ?? ''
-              }
+              value={releaseDate}
+              onChange={(e) => setReleaseDate(e.target.value)}
             />
             <FieldError>{state.fieldErrors?.releaseDate}</FieldError>
           </div>
@@ -167,7 +254,8 @@ export function ContentForm({ kind, values }: { kind: ContentKind; values?: Cont
               step="0.1"
               min="0"
               max="10"
-              defaultValue={draft?.score ?? values?.score ?? 8.5}
+              value={score}
+              onChange={(e) => setScore(e.target.value)}
               required
             />
             <FieldError>{state.fieldErrors?.score}</FieldError>
@@ -175,22 +263,20 @@ export function ContentForm({ kind, values }: { kind: ContentKind; values?: Cont
 
           <div>
             <Label htmlFor="slug">Slug（留空自动生成）</Label>
-            <Input id="slug" name="slug" defaultValue={values?.slug} placeholder="自动生成" />
+            <Input
+              id="slug"
+              name="slug"
+              value={slug}
+              onChange={(e) => setSlug(e.target.value)}
+              placeholder="自动生成"
+            />
             <FieldError>{state.fieldErrors?.slug}</FieldError>
           </div>
         </section>
 
         <section className="grid gap-5 md:grid-cols-2">
-          <ImageUploader
-            name="coverImage"
-            label="封面图"
-            defaultValue={draft?.coverImage ?? values?.coverImage ?? ''}
-          />
-          <ImageUploader
-            name="backgroundImage"
-            label="背景图（可选）"
-            defaultValue={draft?.backgroundImage ?? values?.backgroundImage ?? ''}
-          />
+          <ImageUploader name="coverImage" label="封面图" defaultValue={coverImage} />
+          <ImageUploader name="backgroundImage" label="背景图（可选）" defaultValue={backgroundImage} />
         </section>
 
         {kind === 'review' && (
@@ -200,13 +286,19 @@ export function ContentForm({ kind, values }: { kind: ContentKind; values?: Cont
               <Textarea
                 id="tracksText"
                 name="tracksText"
-                rows={5}
-                defaultValue={draft?.tracks ?? values?.tracks?.join('\n') ?? ''}
+                rows={6}
+                value={tracksText}
+                onChange={(e) => setTracksText(e.target.value)}
               />
             </div>
             <div>
               <Label htmlFor="mvUrl">MV 链接（可选）</Label>
-              <Input id="mvUrl" name="mvUrl" defaultValue={v('mvUrl')} />
+              <Input
+                id="mvUrl"
+                name="mvUrl"
+                value={mvUrl}
+                onChange={(e) => setMvUrl(e.target.value)}
+              />
             </div>
           </section>
         )}
@@ -223,7 +315,8 @@ export function ContentForm({ kind, values }: { kind: ContentKind; values?: Cont
             name="excerpt"
             rows={2}
             maxLength={300}
-            defaultValue={v('excerpt')}
+            value={excerpt}
+            onChange={(e) => setExcerpt(e.target.value)}
           />
         </section>
 
@@ -240,7 +333,7 @@ export function ContentForm({ kind, values }: { kind: ContentKind; values?: Cont
 
         <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-signal-border bg-signal-bg/95 py-4 backdrop-blur">
           <Button type="submit" disabled={pending} onClick={() => setStatus('PUBLISHED')}>
-            {pending ? '保存中…' : '发布'}
+            {pending ? '保存中…' : '发布收藏'}
           </Button>
           <Button
             type="submit"
@@ -253,18 +346,18 @@ export function ContentForm({ kind, values }: { kind: ContentKind; values?: Cont
           {values?.id && (
             <span className="text-xs text-signal-dim">正在编辑 #{values.id}</span>
           )}
-          {state.error && <span className="text-xs font-medium text-red-600">{state.error}</span>}
+          {state.error && <span className="text-xs font-medium text-accent-terracotta">{state.error}</span>}
         </div>
       </form>
 
       <aside className="space-y-5 lg:sticky lg:top-20 lg:self-start">
         <AiAssist kind={kind} onDraft={applyDraft} />
-        <div className="rounded-2xl border border-signal-ink/12 bg-white p-5 text-xs leading-relaxed text-signal-muted">
-          <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-signal-ink">提示</p>
-          <ul className="mt-2 space-y-1.5">
-            <li>· AI 只会填充表单，不会直接保存。</li>
-            <li>· 正文会在服务端再次清洗，iframe 仅允许 YouTube / B 站。</li>
-            <li>· 保存草稿不会出现在前台。</li>
+        <div className="rounded-2xl border border-signal-border bg-signal-panel-soft p-5 text-xs leading-relaxed text-signal-muted">
+          <p className="signal-label">使用提示</p>
+          <ul className="mt-2.5 space-y-1.5">
+            <li>· 「一键拉取资料」直接抓取官方封面、曲目与元数据并自动压缩为本地 WebP。</li>
+            <li>· 拉取结果仅回填表单，检查或微调后再点击「发布收藏」入库。</li>
+            <li>· 正文会在服务端清洗，iframe 仅允许 YouTube / B 站。</li>
           </ul>
         </div>
       </aside>
@@ -296,14 +389,14 @@ function GenrePicker({
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-signal-ink/15 bg-white p-4">
+    <div className="space-y-3 rounded-xl border border-signal-border bg-signal-panel-soft p-4">
       {selected.map((name) => (
         <input key={name} type="hidden" name="genres" value={name} />
       ))}
       <div className="max-h-56 space-y-3 overflow-y-auto pr-1">
         {groups.map(([group, items]) => (
           <div key={group}>
-            <p className="mb-1.5 text-[0.66rem] font-bold uppercase tracking-[0.16em] text-signal-dim">
+            <p className="mb-1.5 text-[0.66rem] font-medium uppercase tracking-[0.16em] text-signal-dim">
               {GENRE_GROUP_LABELS[group]}
             </p>
             <div className="flex flex-wrap gap-1.5">
