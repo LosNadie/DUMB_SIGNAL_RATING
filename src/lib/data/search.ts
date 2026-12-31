@@ -1,30 +1,19 @@
-import 'server-only'
+import { and, desc, eq, or } from 'drizzle-orm'
 
-import { prisma } from '@/lib/prisma'
+import { db } from '@/db'
+import { albums, anime, movie, reviews } from '@/db/schema'
+import type { SearchResultItem, SearchType } from '@/types/content'
 
-import {
-  allowDemoFallback,
-  DEMO_ANIME,
-  DEMO_MOVIES,
-  DEMO_REVIEWS,
-  isDbUnreachableError,
-} from './demo-fallback'
+import { containsIgnoreCase } from './shared'
 
-export type SearchType = 'all' | 'music' | 'anime' | 'movie'
-
-export interface SearchResult {
-  id: number
-  type: Exclude<SearchType, 'all'>
-  title: string
-  meta: string
-  excerpt: string | null
-  imageUrl: string | null
-  path: string
-  score: number
-  publishedAt: Date | null
-}
+/**
+ * Cross-category search on Drizzle + SQLite. Same exports as the old Prisma
+ * module: `SEARCH_LIMIT`, `parseSearchQuery`, `searchContent`, `SearchResult`.
+ */
 
 export const SEARCH_LIMIT = 20
+
+export type SearchResult = SearchResultItem
 
 function normaliseType(value: string | string[] | undefined): SearchType {
   const raw = Array.isArray(value) ? value[0] : value
@@ -37,197 +26,131 @@ export function parseSearchQuery(searchParams: Record<string, string | string[] 
   return { q, type: normaliseType(searchParams.type) }
 }
 
-function searchDemo(q: string, type: SearchType): SearchResult[] {
-  const needle = q.toLowerCase()
-  const results: SearchResult[] = []
-
-  if (type === 'all' || type === 'music') {
-    for (const item of DEMO_REVIEWS) {
-      if (
-        item.title.toLowerCase().includes(needle) ||
-        item.album.title.toLowerCase().includes(needle) ||
-        item.album.artist.toLowerCase().includes(needle)
-      ) {
-        results.push({
-          id: item.id,
-          type: 'music',
-          title: item.album.title,
-          meta: item.album.artist,
-          excerpt: item.excerpt,
-          imageUrl: item.coverImage || item.album.coverImage,
-          path: `/music/${item.slug}`,
-          score: Number(item.score),
-          publishedAt: item.publishedAt,
-        })
-      }
-    }
-  }
-
-  if (type === 'all' || type === 'anime') {
-    for (const item of DEMO_ANIME) {
-      if (
-        item.title.toLowerCase().includes(needle) ||
-        item.studio.toLowerCase().includes(needle)
-      ) {
-        results.push({
-          id: item.id,
-          type: 'anime',
-          title: item.title,
-          meta: item.studio,
-          excerpt: item.excerpt,
-          imageUrl: item.coverImage,
-          path: `/anime/${item.slug}`,
-          score: Number(item.score),
-          publishedAt: item.publishedAt,
-        })
-      }
-    }
-  }
-
-  if (type === 'all' || type === 'movie') {
-    for (const item of DEMO_MOVIES) {
-      if (
-        item.title.toLowerCase().includes(needle) ||
-        item.director.toLowerCase().includes(needle) ||
-        item.actors.some((actor) => actor.toLowerCase().includes(needle))
-      ) {
-        results.push({
-          id: item.id,
-          type: 'movie',
-          title: item.title,
-          meta: item.director,
-          excerpt: item.excerpt,
-          imageUrl: item.coverImage,
-          path: `/movie/${item.slug}`,
-          score: Number(item.score),
-          publishedAt: item.publishedAt,
-        })
-      }
-    }
-  }
-
-  return results
-    .sort((left, right) => (right.publishedAt?.getTime() ?? 0) - (left.publishedAt?.getTime() ?? 0))
-    .slice(0, SEARCH_LIMIT)
-}
-
 export async function searchContent(q: string, type: SearchType): Promise<SearchResult[]> {
   if (!q) return []
-  const contains = { contains: q, mode: 'insensitive' as const }
 
-  try {
-    const [reviews, animes, movies] = await Promise.all([
-      type === 'all' || type === 'music'
-        ? prisma.review.findMany({
-            where: {
-              status: 'PUBLISHED',
-              OR: [
-                { title: contains },
-                { album: { title: contains } },
-                { album: { artist: contains } },
-              ],
-            },
-            select: {
-              id: true,
-              slug: true,
-              title: true,
-              excerpt: true,
-              coverImage: true,
-              score: true,
-              publishedAt: true,
-              album: { select: { title: true, artist: true, coverImage: true } },
-            },
-            orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
-            take: SEARCH_LIMIT,
-          })
-        : Promise.resolve([]),
-      type === 'all' || type === 'anime'
-        ? prisma.anime.findMany({
-            where: {
-              status: 'PUBLISHED',
-              OR: [{ title: contains }, { studio: contains }],
-            },
-            select: {
-              id: true,
-              slug: true,
-              title: true,
-              excerpt: true,
-              coverImage: true,
-              studio: true,
-              score: true,
-              publishedAt: true,
-            },
-            orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
-            take: SEARCH_LIMIT,
-          })
-        : Promise.resolve([]),
-      type === 'all' || type === 'movie'
-        ? prisma.movie.findMany({
-            where: {
-              status: 'PUBLISHED',
-              OR: [{ title: contains }, { director: contains }],
-            },
-            select: {
-              id: true,
-              slug: true,
-              title: true,
-              excerpt: true,
-              coverImage: true,
-              director: true,
-              score: true,
-              publishedAt: true,
-            },
-            orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
-            take: SEARCH_LIMIT,
-          })
-        : Promise.resolve([]),
-    ])
+  const wantMusic = type === 'all' || type === 'music'
+  const wantAnime = type === 'all' || type === 'anime'
+  const wantMovie = type === 'all' || type === 'movie'
 
-    const results: SearchResult[] = [
-      ...reviews.map((item) => ({
-        id: item.id,
-        type: 'music' as const,
-        title: item.album.title || item.title,
-        meta: item.album.artist,
-        excerpt: item.excerpt,
-        imageUrl: item.coverImage || item.album.coverImage,
-        path: `/music/${item.slug}`,
-        score: Number(item.score),
-        publishedAt: item.publishedAt,
-      })),
-      ...animes.map((item) => ({
-        id: item.id,
-        type: 'anime' as const,
-        title: item.title,
-        meta: item.studio,
-        excerpt: item.excerpt,
-        imageUrl: item.coverImage,
-        path: `/anime/${item.slug}`,
-        score: Number(item.score),
-        publishedAt: item.publishedAt,
-      })),
-      ...movies.map((item) => ({
-        id: item.id,
-        type: 'movie' as const,
-        title: item.title,
-        meta: item.director,
-        excerpt: item.excerpt,
-        imageUrl: item.coverImage,
-        path: `/movie/${item.slug}`,
-        score: Number(item.score),
-        publishedAt: item.publishedAt,
-      })),
-    ]
+  const [reviewRows, animeRows, movieRows] = await Promise.all([
+    wantMusic
+      ? db
+          .select({
+            id: reviews.id,
+            slug: reviews.slug,
+            title: reviews.title,
+            excerpt: reviews.excerpt,
+            coverImage: reviews.coverImage,
+            albumTitle: albums.title,
+            artist: albums.artist,
+            albumCover: albums.coverImage,
+            score: reviews.score,
+            publishedAt: reviews.publishedAt,
+          })
+          .from(reviews)
+          .innerJoin(albums, eq(albums.id, reviews.albumId))
+          .where(
+            and(
+              eq(reviews.status, 'PUBLISHED'),
+              or(
+                containsIgnoreCase(reviews.title, q),
+                containsIgnoreCase(albums.title, q),
+                containsIgnoreCase(albums.artist, q),
+              ),
+            ),
+          )
+          .orderBy(desc(reviews.publishedAt), desc(reviews.id))
+          .limit(SEARCH_LIMIT)
+      : Promise.resolve([]),
+    wantAnime
+      ? db
+          .select({
+            id: anime.id,
+            slug: anime.slug,
+            title: anime.title,
+            excerpt: anime.excerpt,
+            coverImage: anime.coverImage,
+            studio: anime.studio,
+            score: anime.score,
+            publishedAt: anime.publishedAt,
+          })
+          .from(anime)
+          .where(
+            and(
+              eq(anime.status, 'PUBLISHED'),
+              or(containsIgnoreCase(anime.title, q), containsIgnoreCase(anime.studio, q)),
+            ),
+          )
+          .orderBy(desc(anime.publishedAt), desc(anime.id))
+          .limit(SEARCH_LIMIT)
+      : Promise.resolve([]),
+    wantMovie
+      ? db
+          .select({
+            id: movie.id,
+            slug: movie.slug,
+            title: movie.title,
+            excerpt: movie.excerpt,
+            coverImage: movie.coverImage,
+            director: movie.director,
+            score: movie.score,
+            publishedAt: movie.publishedAt,
+          })
+          .from(movie)
+          .where(
+            and(
+              eq(movie.status, 'PUBLISHED'),
+              or(
+                containsIgnoreCase(movie.title, q),
+                containsIgnoreCase(movie.director, q),
+                containsIgnoreCase(movie.actors, q),
+              ),
+            ),
+          )
+          .orderBy(desc(movie.publishedAt), desc(movie.id))
+          .limit(SEARCH_LIMIT)
+      : Promise.resolve([]),
+  ])
 
-    return results.sort((left, right) => {
-      const leftTime = left.publishedAt?.getTime() ?? 0
-      const rightTime = right.publishedAt?.getTime() ?? 0
-      return rightTime - leftTime
-    })
-  } catch (error) {
-    if (allowDemoFallback() && isDbUnreachableError(error)) {
-      return searchDemo(q, type)
-    }
-    throw error
-  }
+  const results: SearchResult[] = [
+    ...reviewRows.map((item) => ({
+      id: item.id,
+      type: 'music' as const,
+      title: item.albumTitle || item.title,
+      meta: item.artist,
+      excerpt: item.excerpt,
+      imageUrl: item.coverImage || item.albumCover,
+      path: `/music/${item.slug}`,
+      score: item.score,
+      publishedAt: item.publishedAt,
+    })),
+    ...animeRows.map((item) => ({
+      id: item.id,
+      type: 'anime' as const,
+      title: item.title,
+      meta: item.studio,
+      excerpt: item.excerpt,
+      imageUrl: item.coverImage,
+      path: `/anime/${item.slug}`,
+      score: item.score,
+      publishedAt: item.publishedAt,
+    })),
+    ...movieRows.map((item) => ({
+      id: item.id,
+      type: 'movie' as const,
+      title: item.title,
+      meta: item.director,
+      excerpt: item.excerpt,
+      imageUrl: item.coverImage,
+      path: `/movie/${item.slug}`,
+      score: item.score,
+      publishedAt: item.publishedAt,
+    })),
+  ]
+
+  const timeOf = (value: SearchResult['publishedAt']): number =>
+    value instanceof Date ? value.getTime() : value ? new Date(value).getTime() : 0
+
+  return results.sort((left, right) => timeOf(right.publishedAt) - timeOf(left.publishedAt))
 }

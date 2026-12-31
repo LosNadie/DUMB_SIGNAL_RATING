@@ -1,12 +1,11 @@
-import 'server-only'
+import type { AstroCookies } from 'astro'
 
-import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
-import { cache } from 'react'
+import { eq } from 'drizzle-orm'
 
+import { db } from '@/db'
+import { users } from '@/db/schema'
 import { isProduction } from '@/lib/env'
-import { isDbUnreachableError } from '@/lib/data/demo-fallback'
-import { prisma } from '@/lib/prisma'
+import type { Role, SessionUser } from '@/types/auth'
 
 import {
   SESSION_COOKIE,
@@ -17,30 +16,35 @@ import {
   type SessionPayload,
 } from './jwt'
 
-export interface CurrentUser extends SessionPayload {
-  email: string
-  avatar: string | null
-}
-
-export async function getSession(): Promise<SessionPayload | null> {
-  const store = await cookies()
-  return verifySession(store.get(SESSION_COOKIE)?.value)
-}
-
 /**
- * Read the session and confirm the account still exists and is enabled.
- * Middleware only verifies the signature; every privileged action calls this
- * so a disabled or deleted account cannot keep using an old token.
+ * Session helpers for Astro (replaces the Next.js `cookies()` implementation).
+ *
+ * `getCurrentUser(cookies)` verifies the JWT signature AND re-checks the
+ * `users` row in SQLite, so a disabled or deleted account cannot keep using
+ * an old token. API routes and the middleware call this on every request.
  */
-export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  const session = await getSession()
+
+export type { SessionPayload }
+
+export async function getCurrentUser(cookies: AstroCookies): Promise<SessionUser | null> {
+  const session = await verifySession(cookies.get(SESSION_COOKIE)?.value)
   if (!session) return null
 
   try {
-    const user = await prisma.user.findUnique({
-      where: { id: session.userId },
-      select: { id: true, username: true, email: true, avatar: true, role: true, status: true },
-    })
+    const rows = await db
+      .select({
+        id: users.id,
+        username: users.username,
+        email: users.email,
+        avatar: users.avatar,
+        role: users.role,
+        status: users.status,
+      })
+      .from(users)
+      .where(eq(users.id, session.userId))
+      .limit(1)
+
+    const user = rows[0]
     if (!user || user.status !== 'ENABLED') return null
 
     return {
@@ -48,31 +52,16 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       username: user.username,
       email: user.email,
       avatar: user.avatar,
-      role: user.role,
+      role: user.role as Role,
     }
-  } catch (error) {
-    if (isDbUnreachableError(error)) return null
-    throw error
+  } catch {
+    // Database unavailable — treat as unauthenticated instead of 500-ing pages.
+    return null
   }
-})
-
-export async function requireUser(): Promise<CurrentUser> {
-  const user = await getCurrentUser()
-  if (!user) redirect('/login')
-  return user
 }
 
-export async function requireEditor(): Promise<CurrentUser> {
-  const user = await getCurrentUser()
-  if (!user) redirect('/login')
-  if (!isEditorRole(user.role)) redirect('/')
-  return user
-}
-
-export async function createSessionCookie(payload: SessionPayload): Promise<void> {
-  const token = await signSession(payload)
-  const store = await cookies()
-  store.set(SESSION_COOKIE, token, {
+export function setSessionCookie(cookies: AstroCookies, token: string): void {
+  cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
     secure: isProduction,
@@ -81,9 +70,13 @@ export async function createSessionCookie(payload: SessionPayload): Promise<void
   })
 }
 
-export async function destroySessionCookie(): Promise<void> {
-  const store = await cookies()
-  store.delete(SESSION_COOKIE)
+export function clearSessionCookie(cookies: AstroCookies): void {
+  cookies.delete(SESSION_COOKIE, { path: '/' })
 }
 
-export { isEditorRole }
+/** Sign a session payload into a JWT (used by /api/auth/login + register). */
+export async function createSessionToken(payload: SessionPayload): Promise<string> {
+  return signSession(payload)
+}
+
+export { isEditorRole, SESSION_COOKIE, SESSION_MAX_AGE_SECONDS }

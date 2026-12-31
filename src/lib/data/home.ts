@@ -1,144 +1,178 @@
-import 'server-only'
+import { desc, eq, sql } from 'drizzle-orm'
 
-import { unstable_cache } from 'next/cache'
-
-import { prisma } from '@/lib/prisma'
-
-import { allowDemoFallback, DEMO_HOME_DATA, isDbUnreachableError } from './demo-fallback'
-
-export type FeaturedCategory = 'MUSIC' | 'ANIME' | 'MOVIE'
-
-export interface FeaturedContent {
-  id: number
-  category: FeaturedCategory
-  title: string
-  meta: string
-  imageUrl: string
-  path: string
-  score: number
-  genres: string[]
-  timestamp: number
-}
-
-export interface HomeData {
-  featured: FeaturedContent[]
-  latestByCategory: {
-    music: FeaturedContent | null
-    anime: FeaturedContent | null
-    movie: FeaturedContent | null
-  }
-  counts: { music: number; anime: number; movie: number }
-}
+import { db } from '@/db'
+import { albumGenres, albums, anime, animeGenres, genres, movie, movieGenres, reviews } from '@/db/schema'
+import type { FeaturedCategory, HomeData, HomeFeedItem } from '@/types/content'
 
 /**
- * The newest items of every category, cached for 5 minutes so the homepage
- * loads instantaneously while staying crawlable and rich for the hero strip.
+ * Homepage feed (latest published items per category + counts).
+ *
+ * The old implementation cached with `unstable_cache` (Next.js); Astro
+ * renders on demand, so this is a plain query — the homepage stays fully
+ * crawlable and the shape of `HomeData` (frozen in `types/content.ts`) is
+ * unchanged, keeping `LiquidMetalHero` untouched.
  */
-async function loadHomeData(): Promise<HomeData> {
-  try {
-    const [reviews, animes, movies, musicCount, animeCount, movieCount] = await Promise.all([
-    prisma.review.findMany({
-      where: { status: 'PUBLISHED' },
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        coverImage: true,
-        score: true,
-        publishedAt: true,
-        updatedAt: true,
-        album: {
-          select: {
-            title: true,
-            artist: true,
-            coverImage: true,
-            genres: { select: { name: true }, take: 2 },
-          },
-        },
-      },
-      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
-      take: 6,
-    }),
-    prisma.anime.findMany({
-      where: { status: 'PUBLISHED' },
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        coverImage: true,
-        backgroundImage: true,
-        score: true,
-        studio: true,
-        publishedAt: true,
-        updatedAt: true,
-        genres: { select: { name: true }, take: 2 },
-      },
-      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
-      take: 6,
-    }),
-    prisma.movie.findMany({
-      where: { status: 'PUBLISHED' },
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        coverImage: true,
-        backgroundImage: true,
-        score: true,
-        director: true,
-        publishedAt: true,
-        updatedAt: true,
-        genres: { select: { name: true }, take: 2 },
-      },
-      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
-      take: 6,
-    }),
-    prisma.review.count({ where: { status: 'PUBLISHED' } }),
-    prisma.anime.count({ where: { status: 'PUBLISHED' } }),
-    prisma.movie.count({ where: { status: 'PUBLISHED' } }),
-  ])
 
-  const timestamp = (publishedAt: Date | null, updatedAt: Date) =>
-    Math.max(publishedAt?.getTime() ?? 0, updatedAt.getTime())
+const PUBLISHED = 'PUBLISHED'
 
-  const musicItems: FeaturedContent[] = reviews.map((item) => ({
+function timestamp(publishedAt: Date | null, updatedAt: Date): number {
+  return Math.max(publishedAt?.getTime() ?? 0, updatedAt.getTime())
+}
+
+function mapGenreNames(joined: { genre: { name: string } }[] | undefined): string[] {
+  return (joined ?? []).map((row) => row.genre.name)
+}
+
+interface ReviewFeedRow {
+  id: number
+  slug: string
+  title: string
+  coverImage: string | null
+  score: number
+  publishedAt: Date | null
+  updatedAt: Date
+  album: {
+    title: string
+    artist: string
+    coverImage: string | null
+    albumGenres?: { genre: { name: string } }[]
+  }
+}
+
+function toMusicItem(item: ReviewFeedRow): HomeFeedItem {
+  return {
     id: item.id,
     category: 'MUSIC',
     title: item.album.title,
     meta: item.album.artist,
     imageUrl: item.coverImage || item.album.coverImage || '',
     path: `/music/${item.slug}`,
-    score: Number(item.score),
-    genres: item.album.genres.map((g) => g.name),
+    score: item.score,
+    genres: mapGenreNames(item.album.albumGenres).slice(0, 2),
     timestamp: timestamp(item.publishedAt, item.updatedAt),
-  }))
+  }
+}
 
-  const animeItems: FeaturedContent[] = animes.map((item) => ({
+function loadMusicItems(): Promise<HomeFeedItem[]> {
+  return db.query.reviews
+    .findMany({
+      where: eq(reviews.status, PUBLISHED),
+      orderBy: [desc(reviews.publishedAt), desc(reviews.id)],
+      limit: 6,
+      with: {
+        album: {
+          with: { albumGenres: { with: { genre: true as const }, limit: 2 } },
+        },
+      },
+    })
+    .then((rows) => (rows as ReviewFeedRow[]).map(toMusicItem))
+}
+
+interface AnimeFeedRow {
+  id: number
+  slug: string
+  title: string
+  coverImage: string | null
+  backgroundImage: string | null
+  score: number
+  studio: string
+  publishedAt: Date | null
+  updatedAt: Date
+  animeGenres?: { genre: { name: string } }[]
+}
+
+function toAnimeItem(item: AnimeFeedRow): HomeFeedItem {
+  return {
     id: item.id,
     category: 'ANIME',
     title: item.title,
     meta: item.studio,
     imageUrl: item.coverImage || item.backgroundImage || '',
     path: `/anime/${item.slug}`,
-    score: Number(item.score),
-    genres: item.genres.map((g) => g.name),
+    score: item.score,
+    genres: mapGenreNames(item.animeGenres).slice(0, 2),
     timestamp: timestamp(item.publishedAt, item.updatedAt),
-  }))
+  }
+}
 
-  const movieItems: FeaturedContent[] = movies.map((item) => ({
+function loadAnimeItems(): Promise<HomeFeedItem[]> {
+  return db.query.anime
+    .findMany({
+      where: eq(anime.status, PUBLISHED),
+      orderBy: [desc(anime.publishedAt), desc(anime.id)],
+      limit: 6,
+      with: { animeGenres: { with: { genre: true as const }, limit: 2 } },
+    })
+    .then((rows) => (rows as AnimeFeedRow[]).map(toAnimeItem))
+}
+
+interface MovieFeedRow {
+  id: number
+  slug: string
+  title: string
+  coverImage: string | null
+  backgroundImage: string | null
+  score: number
+  director: string
+  publishedAt: Date | null
+  updatedAt: Date
+  movieGenres?: { genre: { name: string } }[]
+}
+
+function toMovieItem(item: MovieFeedRow): HomeFeedItem {
+  return {
     id: item.id,
     category: 'MOVIE',
     title: item.title,
     meta: item.director,
     imageUrl: item.coverImage || item.backgroundImage || '',
     path: `/movie/${item.slug}`,
-    score: Number(item.score),
-    genres: item.genres.map((g) => g.name),
+    score: item.score,
+    genres: mapGenreNames(item.movieGenres).slice(0, 2),
     timestamp: timestamp(item.publishedAt, item.updatedAt),
-  }))
+  }
+}
 
-  // Interleave categories so the marquee shows rich visual variety right away
-  const interleaved: FeaturedContent[] = []
+function loadMovieItems(): Promise<HomeFeedItem[]> {
+  return db.query.movie
+    .findMany({
+      where: eq(movie.status, PUBLISHED),
+      orderBy: [desc(movie.publishedAt), desc(movie.id)],
+      limit: 6,
+      with: { movieGenres: { with: { genre: true as const }, limit: 2 } },
+    })
+    .then((rows) => (rows as MovieFeedRow[]).map(toMovieItem))
+}
+
+function counts(): { music: number; anime: number; movie: number } {
+  return {
+    music: db
+      .select({ n: sql<number>`COUNT(*)` })
+      .from(reviews)
+      .where(eq(reviews.status, PUBLISHED))
+      .all()[0]?.n ?? 0,
+    anime: db
+      .select({ n: sql<number>`COUNT(*)` })
+      .from(anime)
+      .where(eq(anime.status, PUBLISHED))
+      .all()[0]?.n ?? 0,
+    movie: db
+      .select({ n: sql<number>`COUNT(*)` })
+      .from(movie)
+      .where(eq(movie.status, PUBLISHED))
+      .all()[0]?.n ?? 0,
+  }
+}
+
+export async function getHomeData(): Promise<HomeData> {
+  const [musicItems, animeItems, movieItems] = await Promise.all([
+    loadMusicItems(),
+    loadAnimeItems(),
+    loadMovieItems(),
+  ])
+
+  // Interleave categories so the marquee shows rich visual variety right away.
+  const interleaved: HomeFeedItem[] = []
   const maxLen = Math.max(musicItems.length, animeItems.length, movieItems.length)
   for (let i = 0; i < maxLen; i += 1) {
     if (musicItems[i]) interleaved.push(musicItems[i])
@@ -146,24 +180,15 @@ async function loadHomeData(): Promise<HomeData> {
     if (movieItems[i]) interleaved.push(movieItems[i])
   }
 
-    return {
-      featured: interleaved,
-      latestByCategory: {
-        music: musicItems[0] ?? null,
-        anime: animeItems[0] ?? null,
-        movie: movieItems[0] ?? null,
-      },
-      counts: { music: musicCount, anime: animeCount, movie: movieCount },
-    }
-  } catch (error) {
-    if (allowDemoFallback() && isDbUnreachableError(error)) {
-      return DEMO_HOME_DATA
-    }
-    throw error
+  return {
+    featured: interleaved,
+    latestByCategory: {
+      music: musicItems[0] ?? null,
+      anime: animeItems[0] ?? null,
+      movie: movieItems[0] ?? null,
+    },
+    counts: counts(),
   }
 }
 
-export const getHomeData = unstable_cache(loadHomeData, ['home-data'], {
-  revalidate: 300,
-  tags: ['home', 'reviews', 'anime', 'movies'],
-})
+export type { FeaturedCategory }
