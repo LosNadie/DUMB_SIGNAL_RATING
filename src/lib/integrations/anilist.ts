@@ -1,4 +1,3 @@
-import 'server-only'
 
 export interface AniListAnimeContext {
   title: string

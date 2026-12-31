@@ -188,14 +188,14 @@ export function parseLegacyReviewContent(raw: string): ParsedLegacyReview {
   return result
 }
 
-/** Remove the lead-track star used by the legacy editor. */
+/** Remove the lead-track star used by the legacy editor (`⭐`/`★` suffix or `*` prefix). */
 export function cleanTrackName(track: string): string {
-  return track.replace(/[⭐★☆]/g, '').trim()
+  return track.replace(/[⭐★☆]/g, '').replace(/^\*/, '').trim()
 }
 
-/** True when a track is flagged as the lead track. */
+/** True when a track is flagged as the lead track (`⭐`/`★` stars or the legacy `*` prefix, e.g. `*Nude`). */
 export function isLeadTrack(track: string): boolean {
-  return /[⭐★]/.test(track)
+  return /[⭐★]/.test(track) || track.startsWith('*')
 }
 
 /** Parse the free-form actors field (`"A，B, C"`) into a list. */

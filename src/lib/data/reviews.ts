@@ -1,247 +1,240 @@
-import 'server-only'
+import { and, asc, desc, eq, exists, not, or, sql } from 'drizzle-orm'
 
-import { Prisma } from '@prisma/client'
-import { unstable_cache } from 'next/cache'
-import { cache } from 'react'
-
-import { prisma } from '@/lib/prisma'
+import { db } from '@/db'
+import { albumGenres, albums, animeGenres, anime, genres, movieGenres, movie, reviews } from '@/db/schema'
 import { buildPaginated, type Paginated } from '@/lib/pagination'
 import type { ListFilters } from '@/lib/search-params'
-import { toOrderBy } from '@/lib/search-params'
+import type { GenreDto, ReviewCardItem, ReviewDetail } from '@/types/content'
 
-import {
-  allowDemoFallback,
-  DEMO_ANIME,
-  DEMO_MOVIES,
-  DEMO_REVIEWS,
-  isDbUnreachableError,
-  sortDemoItems,
-} from './demo-fallback'
+import { containsIgnoreCase, genresOf, orderFor } from './shared'
 
-/** Card-sized projection — never select contentHtml for lists. */
-export const reviewCardSelect = {
-  id: true,
-  slug: true,
-  title: true,
-  excerpt: true,
-  coverImage: true,
-  score: true,
-  publishedAt: true,
-  views: true,
-  album: {
-    select: {
-      id: true,
-      title: true,
-      artist: true,
-      coverImage: true,
-      releaseDate: true,
-      genres: { select: { name: true, slug: true } },
-    },
-  },
-  author: { select: { username: true } },
-} satisfies Prisma.ReviewSelect
+/**
+ * Review (music) reads on Drizzle + SQLite. Export names and signatures match
+ * the old Prisma module 1:1 so the `.astro` pages need no changes, and the
+ * return values satisfy the frozen `src/types/content.ts` contracts
+ * (`score: number`, dates as `Date` objects).
+ */
 
-export type ReviewCard = Prisma.ReviewGetPayload<{ select: typeof reviewCardSelect }>
+const publishedReview = eq(reviews.status, 'PUBLISHED')
 
-export const reviewDetailSelect = {
-  ...reviewCardSelect,
-  contentHtml: true,
-  tracks: true,
-  mvUrl: true,
-  backgroundImage: true,
-  updatedAt: true,
-  album: {
-    select: {
-      id: true,
-      title: true,
-      artist: true,
-      coverImage: true,
-      releaseDate: true,
-      label: true,
-      description: true,
-      genres: { select: { name: true, slug: true } },
-    },
-  },
-} satisfies Prisma.ReviewSelect
-
-export type ReviewDetail = Prisma.ReviewGetPayload<{ select: typeof reviewDetailSelect }>
-
-function buildWhere(filters: ListFilters): Prisma.ReviewWhereInput {
-  const where: Prisma.ReviewWhereInput = { status: 'PUBLISHED' }
-
-  if (filters.q) {
-    where.OR = [
-      { title: { contains: filters.q, mode: 'insensitive' } },
-      { album: { title: { contains: filters.q, mode: 'insensitive' } } },
-      { album: { artist: { contains: filters.q, mode: 'insensitive' } } },
-    ]
-  }
-  if (filters.genre) {
-    where.album = { genres: { some: { slug: filters.genre } } }
-  }
-
-  return where
+function reviewGenreCondition(slug: string) {
+  return exists(
+    db
+      .select({ one: sql`1` })
+      .from(albumGenres)
+      .innerJoin(genres, eq(genres.id, albumGenres.genreId))
+      .where(and(eq(albumGenres.albumId, reviews.albumId), eq(genres.slug, slug))),
+  )
 }
 
-function filterDemoReviews(filters: ListFilters): Paginated<ReviewCard> {
-  const q = filters.q.trim().toLowerCase()
-  const filtered = DEMO_REVIEWS.filter((item) => {
-    if (
-      q &&
-      !item.title.toLowerCase().includes(q) &&
-      !item.album.title.toLowerCase().includes(q) &&
-      !item.album.artist.toLowerCase().includes(q)
-    ) {
-      return false
-    }
-    if (filters.genre && !item.album.genres.some((g) => g.slug === filters.genre)) {
-      return false
-    }
-    return true
-  })
-  const sorted = sortDemoItems(filtered, filters)
-  const start = (filters.page - 1) * filters.pageSize
+function reviewWhere(filters: ListFilters) {
+  const conditions = [publishedReview]
+
+  if (filters.q) {
+    conditions.push(
+      or(
+        containsIgnoreCase(reviews.title, filters.q),
+        containsIgnoreCase(albums.title, filters.q),
+        containsIgnoreCase(albums.artist, filters.q),
+      )!,
+    )
+  }
+  if (filters.genre) {
+    conditions.push(reviewGenreCondition(filters.genre))
+  }
+
+  return and(...conditions)
+}
+
+function albumWithGenres() {
+  return {
+    album: {
+      with: {
+        albumGenres: {
+          with: { genre: true as const },
+        },
+      },
+    },
+    author: true as const,
+  }
+}
+
+interface ReviewRow {
+  id: number
+  slug: string
+  title: string
+  excerpt: string | null
+  coverImage: string | null
+  score: number
+  publishedAt: Date | null
+  updatedAt: Date
+  views: number
+  contentHtml?: string
+  tracks?: string[]
+  mvUrl?: string | null
+  backgroundImage?: string | null
+  album: {
+    id: number
+    title: string
+    artist: string
+    coverImage: string | null
+    releaseDate: Date | null
+    label?: string | null
+    description?: string | null
+    albumGenres?: { genre: { name: string; slug: string } }[]
+  }
+  author: { username: string }
+}
+
+function albumSummary(row: ReviewRow['album']) {
+  return {
+    id: row.id,
+    title: row.title,
+    artist: row.artist,
+    coverImage: row.coverImage,
+    releaseDate: row.releaseDate,
+    genres: genresOf(row.albumGenres),
+  }
+}
+
+function toCard(row: ReviewRow): ReviewCardItem {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    excerpt: row.excerpt,
+    coverImage: row.coverImage,
+    score: row.score,
+    publishedAt: row.publishedAt,
+    views: row.views,
+    album: albumSummary(row.album),
+    author: { username: row.author.username },
+  }
+}
+
+function toDetail(row: ReviewRow): ReviewDetail {
+  return {
+    ...toCard(row),
+    contentHtml: row.contentHtml ?? '',
+    tracks: row.tracks ?? [],
+    mvUrl: row.mvUrl ?? null,
+    backgroundImage: row.backgroundImage ?? null,
+    updatedAt: row.updatedAt,
+    album: {
+      ...albumSummary(row.album),
+      label: row.album.label ?? null,
+      description: row.album.description ?? null,
+    },
+  }
+}
+
+export async function listReviews(filters: ListFilters): Promise<Paginated<ReviewCardItem>> {
+  const where = reviewWhere(filters)
+
+  const [rows, total] = await Promise.all([
+    db.query.reviews.findMany({
+      where,
+      orderBy: orderFor(filters, {
+        score: reviews.score,
+        publishedAt: reviews.publishedAt,
+        id: reviews.id,
+      }),
+      limit: filters.pageSize,
+      offset: (filters.page - 1) * filters.pageSize,
+      with: albumWithGenres(),
+    }),
+    db.$count(reviews, where),
+  ])
+
   return buildPaginated(
-    sorted.slice(start, start + filters.pageSize),
-    sorted.length,
+    rows.map((row) => toCard(row as ReviewRow)),
+    total,
     filters.page,
     filters.pageSize,
   )
 }
 
-export async function listReviews(filters: ListFilters): Promise<Paginated<ReviewCard>> {
-  try {
-    const where = buildWhere(filters)
-    const [items, total] = await Promise.all([
-      prisma.review.findMany({
-        where,
-        select: reviewCardSelect,
-        orderBy: toOrderBy(filters),
-        skip: (filters.page - 1) * filters.pageSize,
-        take: filters.pageSize,
-      }),
-      prisma.review.count({ where }),
-    ])
-
-    return buildPaginated(items, total, filters.page, filters.pageSize)
-  } catch (error) {
-    if (allowDemoFallback() && isDbUnreachableError(error)) {
-      return filterDemoReviews(filters)
-    }
-    throw error
-  }
+export async function listRelatedReviews(excludeId: number, limit = 3): Promise<ReviewCardItem[]> {
+  const rows = await db.query.reviews.findMany({
+    where: and(publishedReview, not(eq(reviews.id, excludeId))),
+    orderBy: [desc(reviews.score), desc(reviews.publishedAt)],
+    limit,
+    with: albumWithGenres(),
+  })
+  return rows.map((row) => toCard(row as ReviewRow))
 }
 
-export async function listRelatedReviews(excludeId: number, limit = 3): Promise<ReviewCard[]> {
-  try {
-    return await prisma.review.findMany({
-      where: { status: 'PUBLISHED', id: { not: excludeId } },
-      select: reviewCardSelect,
-      orderBy: [{ score: 'desc' }, { publishedAt: 'desc' }],
-      take: limit,
-    })
-  } catch (error) {
-    if (allowDemoFallback() && isDbUnreachableError(error)) {
-      return DEMO_REVIEWS.filter((r) => r.id !== excludeId).slice(0, limit)
-    }
-    throw error
-  }
+export async function getReviewBySlug(slug: string): Promise<ReviewDetail | null> {
+  const row = await db.query.reviews.findFirst({
+    where: and(eq(reviews.slug, slug), publishedReview),
+    with: albumWithGenres(),
+  })
+  return row ? toDetail(row as ReviewRow) : null
 }
 
-/** Cached per request so generateMetadata and the page share one query. */
-export const getReviewBySlug = cache(async (slug: string): Promise<ReviewDetail | null> => {
-  try {
-    return await prisma.review.findFirst({
-      where: { slug, status: 'PUBLISHED' },
-      select: reviewDetailSelect,
-    })
-  } catch (error) {
-    if (allowDemoFallback() && isDbUnreachableError(error)) {
-      return DEMO_REVIEWS.find((r) => r.slug === slug) ?? null
-    }
-    throw error
-  }
-})
+export async function getReviewById(id: number): Promise<ReviewDetail | null> {
+  const row = await db.query.reviews.findFirst({
+    where: and(eq(reviews.id, id), publishedReview),
+    with: albumWithGenres(),
+  })
+  return row ? toDetail(row as ReviewRow) : null
+}
 
-export const getReviewById = cache(async (id: number): Promise<ReviewDetail | null> => {
-  try {
-    return await prisma.review.findFirst({
-      where: { id, status: 'PUBLISHED' },
-      select: reviewDetailSelect,
-    })
-  } catch (error) {
-    if (allowDemoFallback() && isDbUnreachableError(error)) {
-      return DEMO_REVIEWS.find((r) => r.id === id) ?? null
-    }
-    throw error
-  }
-})
+/** Slug lookup by legacy numeric id — powers the old-URL 308 redirects. */
+export async function getReviewSlugById(id: number): Promise<string | null> {
+  const row = db
+    .select({ slug: reviews.slug })
+    .from(reviews)
+    .where(eq(reviews.id, id))
+    .limit(1)
+    .all()[0]
+  return row?.slug ?? null
+}
 
 export async function listReviewSlugs(): Promise<{ slug: string; updatedAt: Date }[]> {
-  try {
-    return await prisma.review.findMany({
-      where: { status: 'PUBLISHED' },
-      select: { slug: true, updatedAt: true },
-      orderBy: { updatedAt: 'desc' },
-    })
-  } catch (error) {
-    if (allowDemoFallback() && isDbUnreachableError(error)) {
-      return DEMO_REVIEWS.map((r) => ({ slug: r.slug, updatedAt: r.updatedAt }))
-    }
-    throw error
-  }
+  return db
+    .select({ slug: reviews.slug, updatedAt: reviews.updatedAt })
+    .from(reviews)
+    .where(publishedReview)
+    .orderBy(desc(reviews.updatedAt))
+    .all()
 }
 
-function demoGenresForType(type: 'music' | 'anime' | 'movie') {
-  const map = new Map<string, string>()
-  if (type === 'music') {
-    for (const r of DEMO_REVIEWS) {
-      for (const g of r.album.genres) map.set(g.slug, g.name)
-    }
-  } else if (type === 'anime') {
-    for (const a of DEMO_ANIME) {
-      for (const g of a.genres) map.set(g.slug, g.name)
-    }
-  } else {
-    for (const m of DEMO_MOVIES) {
-      for (const g of m.genres) map.set(g.slug, g.name)
-    }
-  }
-  return [...map.entries()]
-    .map(([slug, name]) => ({ name, slug }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
-}
+// ---------------------------------------------------------------------------
+// genres used by published reviews (filter chips on /music)
+// ---------------------------------------------------------------------------
 
-async function fetchGenresForType(type: 'music' | 'anime' | 'movie') {
-  try {
-    const rows =
-      type === 'music'
-        ? await prisma.genre.findMany({
-            where: { albums: { some: { reviews: { some: { status: 'PUBLISHED' } } } } },
-            select: { name: true, slug: true },
-            orderBy: { name: 'asc' },
-          })
-        : type === 'anime'
-          ? await prisma.genre.findMany({
-              where: { animes: { some: { status: 'PUBLISHED' } } },
-              select: { name: true, slug: true },
-              orderBy: { name: 'asc' },
-            })
-          : await prisma.genre.findMany({
-              where: { movies: { some: { status: 'PUBLISHED' } } },
-              select: { name: true, slug: true },
-              orderBy: { name: 'asc' },
-            })
-    return rows
-  } catch (error) {
-    if (allowDemoFallback() && isDbUnreachableError(error)) {
-      return demoGenresForType(type)
-    }
-    throw error
-  }
-}
+export type GenreForType = 'music' | 'anime' | 'movie'
 
-export const listGenresForType = unstable_cache(fetchGenresForType, ['genres-by-type'], {
-  revalidate: 300,
-  tags: ['reviews', 'anime', 'movies'],
-})
+export async function listGenresForType(type: GenreForType): Promise<GenreDto[]> {
+  const rows =
+    type === 'music'
+      ? await db
+          .selectDistinct({ name: genres.name, slug: genres.slug })
+          .from(genres)
+          .innerJoin(albumGenres, eq(albumGenres.genreId, genres.id))
+          .innerJoin(albums, eq(albums.id, albumGenres.albumId))
+          .innerJoin(reviews, eq(reviews.albumId, albums.id))
+          .where(publishedReview)
+          .orderBy(asc(genres.name))
+          .all()
+      : type === 'anime'
+        ? await db
+            .selectDistinct({ name: genres.name, slug: genres.slug })
+            .from(genres)
+            .innerJoin(animeGenres, eq(animeGenres.genreId, genres.id))
+            .innerJoin(anime, eq(anime.id, animeGenres.animeId))
+            .where(eq(anime.status, 'PUBLISHED'))
+            .orderBy(asc(genres.name))
+            .all()
+        : await db
+            .selectDistinct({ name: genres.name, slug: genres.slug })
+            .from(genres)
+            .innerJoin(movieGenres, eq(movieGenres.genreId, genres.id))
+            .innerJoin(movie, eq(movie.id, movieGenres.movieId))
+            .where(eq(movie.status, 'PUBLISHED'))
+            .orderBy(asc(genres.name))
+            .all()
+
+  return rows.map((row) => ({ name: row.name, slug: row.slug }))
+}

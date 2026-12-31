@@ -1,30 +1,15 @@
-import 'server-only'
+import type { AnimeDetail, MovieDetail, ReviewDetail } from '@/types/content'
 
-import { Prisma } from '@prisma/client'
-
-import type { ListFilters } from '@/lib/search-params'
-import type { AnimeDetail } from './anime'
-import type { HomeData } from './home'
-import type { MovieDetail } from './movies'
-import type { ReviewDetail } from './reviews'
-
-export function isDbUnreachableError(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false
-  const code = (error as { code?: string }).code
-  if (code === 'P1001' || code === 'P1002' || code === 'P1003') return true
-  const message = error instanceof Error ? error.message : String(error)
-  return (
-    message.includes("Can't reach database server") ||
-    message.includes('ECONNREFUSED') ||
-    message.includes('Connection refused')
-  )
-}
-
-export function allowDemoFallback(): boolean {
-  return process.env.NODE_ENV !== 'production' || process.env.ENABLE_DEMO_FALLBACK === '1'
-}
-
-const dec = (n: number) => new Prisma.Decimal(n.toFixed(1))
+/**
+ * Seed demo dataset — the exact 20 records (8 reviews + 6 anime + 6 movies)
+ * that used to live in `src/lib/data/demo-fallback.ts`, now expressed with
+ * plain `number` scores and typed against the frozen `src/types/content.ts`
+ * contracts. Consumed only by `src/db/seed.ts` so a fresh SQLite install has
+ * the same showcase content as the old offline fallback.
+ *
+ * Lead tracks keep their `*` prefix (e.g. `*Nude`); `isLeadTrack()` in
+ * `lib/legacy-content.ts` recognises it alongside the legacy `⭐` / `★` stars.
+ */
 
 export const DEMO_REVIEWS: ReviewDetail[] = [
   {
@@ -42,7 +27,7 @@ export const DEMO_REVIEWS: ReviewDetail[] = [
     `,
     coverImage: '/mock-covers/choke-enough.jpg',
     backgroundImage: '/mock-covers/choke-enough.jpg',
-    score: dec(9.3),
+    score: 9.3,
     publishedAt: new Date('2025-02-14T12:00:00Z'),
     updatedAt: new Date('2025-02-14T12:00:00Z'),
     views: 1284,
@@ -88,7 +73,7 @@ export const DEMO_REVIEWS: ReviewDetail[] = [
     `,
     coverImage: '/mock-covers/in-rainbows.jpg',
     backgroundImage: '/mock-covers/in-rainbows.jpg',
-    score: dec(9.5),
+    score: 9.5,
     publishedAt: new Date('2025-01-22T12:00:00Z'),
     updatedAt: new Date('2025-01-22T12:00:00Z'),
     views: 2410,
@@ -134,7 +119,7 @@ export const DEMO_REVIEWS: ReviewDetail[] = [
     `,
     coverImage: '/mock-covers/for-long-tomorrow.jpg',
     backgroundImage: '/mock-covers/for-long-tomorrow.jpg',
-    score: dec(9.2),
+    score: 9.2,
     publishedAt: new Date('2024-12-18T12:00:00Z'),
     updatedAt: new Date('2024-12-18T12:00:00Z'),
     views: 982,
@@ -178,7 +163,7 @@ export const DEMO_REVIEWS: ReviewDetail[] = [
     `,
     coverImage: '/mock-covers/desire.jpg',
     backgroundImage: '/mock-covers/desire.jpg',
-    score: dec(9.1),
+    score: 9.1,
     publishedAt: new Date('2024-11-29T12:00:00Z'),
     updatedAt: new Date('2024-11-29T12:00:00Z'),
     views: 1120,
@@ -221,7 +206,7 @@ export const DEMO_REVIEWS: ReviewDetail[] = [
     `,
     coverImage: '/mock-covers/zhangxuan.jpg',
     backgroundImage: '/mock-covers/zhangxuan.jpg',
-    score: dec(9.1),
+    score: 9.1,
     publishedAt: new Date('2024-10-15T12:00:00Z'),
     updatedAt: new Date('2024-10-15T12:00:00Z'),
     views: 1640,
@@ -264,7 +249,7 @@ export const DEMO_REVIEWS: ReviewDetail[] = [
     `,
     coverImage: '/mock-covers/cupid-deluxe.jpg',
     backgroundImage: '/mock-covers/cupid-deluxe.jpg',
-    score: dec(9.0),
+    score: 9.0,
     publishedAt: new Date('2024-09-08T12:00:00Z'),
     updatedAt: new Date('2024-09-08T12:00:00Z'),
     views: 874,
@@ -307,7 +292,7 @@ export const DEMO_REVIEWS: ReviewDetail[] = [
     `,
     coverImage: '/mock-covers/blue-weekend.jpg',
     backgroundImage: '/mock-covers/blue-weekend.jpg',
-    score: dec(8.9),
+    score: 8.9,
     publishedAt: new Date('2024-08-19T12:00:00Z'),
     updatedAt: new Date('2024-08-19T12:00:00Z'),
     views: 760,
@@ -350,7 +335,7 @@ export const DEMO_REVIEWS: ReviewDetail[] = [
     `,
     coverImage: '/mock-covers/sour.jpg',
     backgroundImage: '/mock-covers/sour.jpg',
-    score: dec(8.8),
+    score: 8.8,
     publishedAt: new Date('2024-07-11T12:00:00Z'),
     updatedAt: new Date('2024-07-11T12:00:00Z'),
     views: 930,
@@ -398,7 +383,7 @@ export const DEMO_ANIME: AnimeDetail[] = [
     `,
     coverImage: '/mock-covers/eva.jpg',
     backgroundImage: '/mock-covers/eva.jpg',
-    score: dec(9.6),
+    score: 9.6,
     studio: 'GAINAX',
     releaseDate: new Date('1995-10-04T00:00:00Z'),
     publishedAt: new Date('2025-01-18T12:00:00Z'),
@@ -424,7 +409,7 @@ export const DEMO_ANIME: AnimeDetail[] = [
     `,
     coverImage: '/mock-covers/frieren.jpg',
     backgroundImage: '/mock-covers/frieren.jpg',
-    score: dec(9.2),
+    score: 9.2,
     studio: 'MADHOUSE',
     releaseDate: new Date('2023-09-29T00:00:00Z'),
     publishedAt: new Date('2025-02-02T12:00:00Z'),
@@ -449,7 +434,7 @@ export const DEMO_ANIME: AnimeDetail[] = [
     `,
     coverImage: '/mock-covers/aot.jpg',
     backgroundImage: '/mock-covers/aot.jpg',
-    score: dec(9.3),
+    score: 9.3,
     studio: 'WIT STUDIO / MAPPA',
     releaseDate: new Date('2013-04-07T00:00:00Z'),
     publishedAt: new Date('2024-12-05T12:00:00Z'),
@@ -474,7 +459,7 @@ export const DEMO_ANIME: AnimeDetail[] = [
     `,
     coverImage: '/mock-covers/bocchi.jpg',
     backgroundImage: '/mock-covers/bocchi.jpg',
-    score: dec(9.0),
+    score: 9.0,
     studio: 'CloverWorks',
     releaseDate: new Date('2022-10-09T00:00:00Z'),
     publishedAt: new Date('2024-11-12T12:00:00Z'),
@@ -499,7 +484,7 @@ export const DEMO_ANIME: AnimeDetail[] = [
     `,
     coverImage: '/mock-covers/jjk.jpg',
     backgroundImage: '/mock-covers/jjk.jpg',
-    score: dec(8.6),
+    score: 8.6,
     studio: 'MAPPA',
     releaseDate: new Date('2020-10-03T00:00:00Z'),
     publishedAt: new Date('2024-09-26T12:00:00Z'),
@@ -524,7 +509,7 @@ export const DEMO_ANIME: AnimeDetail[] = [
     `,
     coverImage: '/mock-covers/suzume.jpg',
     backgroundImage: '/mock-covers/suzume.jpg',
-    score: dec(8.4),
+    score: 8.4,
     studio: 'CoMix Wave Films',
     releaseDate: new Date('2022-11-11T00:00:00Z'),
     publishedAt: new Date('2024-08-03T12:00:00Z'),
@@ -553,7 +538,7 @@ export const DEMO_MOVIES: MovieDetail[] = [
     `,
     coverImage: '/mock-covers/parasite.jpg',
     backgroundImage: '/mock-covers/parasite.jpg',
-    score: dec(9.2),
+    score: 9.2,
     director: '奉俊昊',
     actors: ['宋康昊', '李善均', '赵汝贞', '崔宇植'],
     region: '亚洲',
@@ -580,7 +565,7 @@ export const DEMO_MOVIES: MovieDetail[] = [
     `,
     coverImage: '/mock-covers/anatomy-fall.jpg',
     backgroundImage: '/mock-covers/anatomy-fall.jpg',
-    score: dec(9.1),
+    score: 9.1,
     director: '茹斯汀·特里耶',
     actors: ['桑德拉·惠勒', '斯万·阿劳德', '米洛·马查多·格拉纳'],
     region: '欧洲',
@@ -606,7 +591,7 @@ export const DEMO_MOVIES: MovieDetail[] = [
     `,
     coverImage: '/mock-covers/poor-things.jpg',
     backgroundImage: '/mock-covers/poor-things.jpg',
-    score: dec(9.0),
+    score: 9.0,
     director: '欧格斯·兰斯莫斯',
     actors: ['艾玛·斯通', '马克·鲁法洛', '威廉·达福'],
     region: '欧洲',
@@ -632,7 +617,7 @@ export const DEMO_MOVIES: MovieDetail[] = [
     `,
     coverImage: '/mock-covers/everything-everywhere.jpg',
     backgroundImage: '/mock-covers/everything-everywhere.jpg',
-    score: dec(8.9),
+    score: 8.9,
     director: '关家永 / 丹尼尔·施因内特',
     actors: ['杨紫琼', '关继威', '许玮伦', '杰米·李·柯蒂斯'],
     region: '美洲',
@@ -659,7 +644,7 @@ export const DEMO_MOVIES: MovieDetail[] = [
     `,
     coverImage: '/mock-covers/oppenheimer.jpg',
     backgroundImage: '/mock-covers/oppenheimer.jpg',
-    score: dec(8.8),
+    score: 8.8,
     director: '克里斯托弗·诺兰',
     actors: ['基里安·墨菲', '艾米莉·布朗特', '马特·达蒙', '小罗伯特·唐尼'],
     region: '美洲',
@@ -686,7 +671,7 @@ export const DEMO_MOVIES: MovieDetail[] = [
     `,
     coverImage: '/mock-covers/hanataba.jpg',
     backgroundImage: '/mock-covers/hanataba.jpg',
-    score: dec(8.7),
+    score: 8.7,
     director: '土井裕泰',
     actors: ['菅田将晖', '有村架纯'],
     region: '亚洲',
@@ -701,96 +686,3 @@ export const DEMO_MOVIES: MovieDetail[] = [
     author: { username: 'DUMB' },
   },
 ]
-
-export function sortDemoItems<
-  T extends { score: Prisma.Decimal; publishedAt: Date | null; id: number },
->(items: T[], filters: ListFilters): T[] {
-  const dir = filters.order === 'asc' ? 1 : -1
-  return [...items].sort((a, b) => {
-    if (filters.sort === 'score') {
-      const diff = (Number(a.score) - Number(b.score)) * dir
-      return diff !== 0 ? diff : b.id - a.id
-    }
-    const ta = a.publishedAt?.getTime() ?? 0
-    const tb = b.publishedAt?.getTime() ?? 0
-    return ta !== tb ? (ta - tb) * dir : (a.id - b.id) * dir
-  })
-}
-
-export const DEMO_HOME_DATA: HomeData = {
-  counts: {
-    music: DEMO_REVIEWS.length,
-    anime: DEMO_ANIME.length,
-    movie: DEMO_MOVIES.length,
-  },
-  featured: [
-    ...DEMO_REVIEWS.slice(0, 4).map((r) => ({
-      id: r.id,
-      category: 'MUSIC' as const,
-      title: r.album.title,
-      meta: r.album.artist,
-      imageUrl: r.coverImage || r.album.coverImage || '',
-      path: `/music/${r.slug}`,
-      score: Number(r.score),
-      genres: r.album.genres.map((g) => g.name),
-      timestamp: r.publishedAt?.getTime() ?? 0,
-    })),
-    ...DEMO_ANIME.slice(0, 4).map((a) => ({
-      id: a.id,
-      category: 'ANIME' as const,
-      title: a.title,
-      meta: a.studio,
-      imageUrl: a.coverImage || a.backgroundImage || '',
-      path: `/anime/${a.slug}`,
-      score: Number(a.score),
-      genres: a.genres.map((g) => g.name),
-      timestamp: a.publishedAt?.getTime() ?? 0,
-    })),
-    ...DEMO_MOVIES.slice(0, 4).map((m) => ({
-      id: m.id,
-      category: 'MOVIE' as const,
-      title: m.title,
-      meta: m.director,
-      imageUrl: m.coverImage || m.backgroundImage || '',
-      path: `/movie/${m.slug}`,
-      score: Number(m.score),
-      genres: m.genres.map((g) => g.name),
-      timestamp: m.publishedAt?.getTime() ?? 0,
-    })),
-  ],
-  latestByCategory: {
-    music: {
-      id: DEMO_REVIEWS[0].id,
-      category: 'MUSIC',
-      title: DEMO_REVIEWS[0].album.title,
-      meta: DEMO_REVIEWS[0].album.artist,
-      imageUrl: DEMO_REVIEWS[0].coverImage || '',
-      path: `/music/${DEMO_REVIEWS[0].slug}`,
-      score: Number(DEMO_REVIEWS[0].score),
-      genres: DEMO_REVIEWS[0].album.genres.map((g) => g.name),
-      timestamp: DEMO_REVIEWS[0].publishedAt?.getTime() ?? 0,
-    },
-    anime: {
-      id: DEMO_ANIME[1].id,
-      category: 'ANIME',
-      title: DEMO_ANIME[1].title,
-      meta: DEMO_ANIME[1].studio,
-      imageUrl: DEMO_ANIME[1].coverImage || '',
-      path: `/anime/${DEMO_ANIME[1].slug}`,
-      score: Number(DEMO_ANIME[1].score),
-      genres: DEMO_ANIME[1].genres.map((g) => g.name),
-      timestamp: DEMO_ANIME[1].publishedAt?.getTime() ?? 0,
-    },
-    movie: {
-      id: DEMO_MOVIES[2].id,
-      category: 'MOVIE',
-      title: DEMO_MOVIES[2].title,
-      meta: DEMO_MOVIES[2].director,
-      imageUrl: DEMO_MOVIES[2].coverImage || '',
-      path: `/movie/${DEMO_MOVIES[2].slug}`,
-      score: Number(DEMO_MOVIES[2].score),
-      genres: DEMO_MOVIES[2].genres.map((g) => g.name),
-      timestamp: DEMO_MOVIES[2].publishedAt?.getTime() ?? 0,
-    },
-  },
-}
