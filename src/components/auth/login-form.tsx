@@ -43,16 +43,27 @@ export function LoginForm({ next }: { next?: string }) {
     if (pending) return
 
     const form = event.currentTarget
-    const body = new FormData(form)
-    // `next` is only meaningful for login; registration always lands on `/`.
-    if (!isLogin) body.delete('next')
+    const data = new FormData(form)
+    // `/api/auth/login` reads credentials from a JSON body only (register
+    // accepts either); `next` is only meaningful for login.
+    const body: Record<string, string> = {
+      username: String(data.get('username') ?? ''),
+      password: String(data.get('password') ?? ''),
+    }
+    if (isLogin) {
+      const nextPath = data.get('next')
+      if (typeof nextPath === 'string' && nextPath) body.next = nextPath
+    } else {
+      body.email = String(data.get('email') ?? '')
+    }
 
     setPending(true)
     setState({})
     try {
       const response = await fetch(isLogin ? '/api/auth/login' : '/api/auth/register', {
         method: 'POST',
-        body,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
       })
       const data = (await response.json().catch(() => null)) as
         | AuthResponse
