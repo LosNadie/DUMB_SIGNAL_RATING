@@ -1,0 +1,69 @@
+---
+/**
+ * Public site shell (replaces `src/app/layout.tsx` + `src/app/(site)/layout.tsx`).
+ *
+ * Renders every document-level tag the old Next.js metadata API produced and
+ * mounts no framework runtime: pages only ship React where they explicitly
+ * declare a `client:*` island.
+ */
+import '@/styles/globals.css'
+
+import JsonLd from '@/components/seo/JsonLd.astro'
+import SiteFooter from '@/components/site/SiteFooter.astro'
+import SiteHeader from '@/components/site/SiteHeader.astro'
+import type { PageMeta } from '@/lib/seo/metadata'
+
+interface Props {
+  meta: PageMeta
+  /** One JSON-LD document or a list of them. */
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[]
+}
+
+const { meta, jsonLd } = Astro.props
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f3ee" />
+    <meta name="color-scheme" content="light" />
+    <title>{meta.documentTitle}</title>
+    <meta name="description" content={meta.description} />
+    <link rel="canonical" href={meta.canonical} />
+    <meta name="robots" content={meta.robots} />
+    {meta.keywords.length > 0 && <meta name="keywords" content={meta.keywords.join(', ')} />}
+    <meta name="application-name" content={meta.siteName} />
+    <meta name="author" content={meta.siteName} />
+
+    <meta property="og:type" content={meta.ogType} />
+    <meta property="og:site_name" content={meta.siteName} />
+    <meta property="og:locale" content={meta.locale} />
+    <meta property="og:title" content={meta.documentTitle} />
+    <meta property="og:description" content={meta.description} />
+    <meta property="og:url" content={meta.canonical} />
+    <meta property="og:image" content={meta.ogImage} />
+    {meta.publishedTime && <meta property="article:published_time" content={meta.publishedTime} />}
+    {meta.modifiedTime && <meta property="article:modified_time" content={meta.modifiedTime} />}
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={meta.documentTitle} />
+    <meta name="twitter:description" content={meta.description} />
+    <meta name="twitter:image" content={meta.ogImage} />
+
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+    <link rel="shortcut icon" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    {jsonLd && <JsonLd data={jsonLd} />}
+  </head>
+  <body class="bg-signal-bg text-signal-fg antialiased">
+    <div class="chrome-stage-bg flex min-h-svh flex-col text-[#f2f4f8]">
+      <SiteHeader />
+      <main class="flex-1"><slot /></main>
+      <SiteFooter />
+    </div>
+  </body>
+</html>

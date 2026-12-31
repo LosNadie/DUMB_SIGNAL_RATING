@@ -5,23 +5,7 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
-
-export type AiDraft = {
-  title?: string
-  content?: string
-  description?: string
-  score?: number
-  coverImage?: string
-  backgroundImage?: string
-  studio?: string
-  director?: string
-  actors?: string
-  genres?: string[]
-  releaseDate?: string
-  tracks?: string
-  year?: string
-  region?: string
-}
+import type { AiDraft } from '@/types/content'
 
 interface AiAssistProps {
   kind: 'review' | 'anime' | 'movie'
@@ -32,6 +16,10 @@ interface AiAssistProps {
  * Calls the provider-backed AI draft endpoint. Requests can take up to two
  * minutes (Last.fm/TMDB/AniList + DeepSeek), so the button reports progress
  * and disables itself.
+ *
+ * The draft is forwarded untouched — `artist`, `albumTitle`, `label`,
+ * `mvUrl`, `year`, `tracks`/`actors` (string or string[]) and both
+ * `content` and `description` are all handed to `ContentForm.applyDraft`.
  */
 export function AiAssist({ kind, onDraft }: AiAssistProps) {
   const [artist, setArtist] = useState('')
@@ -43,8 +31,7 @@ export function AiAssist({ kind, onDraft }: AiAssistProps) {
   async function run() {
     setLoading(true)
     try {
-      const body =
-        kind === 'review' ? { artist, albumTitle, year } : { title }
+      const body = kind === 'review' ? { artist, albumTitle, year } : { title }
       const response = await fetch(`/api/admin/ai/${kind}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

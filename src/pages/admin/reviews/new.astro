@@ -1,0 +1,18 @@
+---
+import { ContentForm } from '@/components/admin/content-form'
+import AdminLayout from '@/layouts/AdminLayout.astro'
+import { loginRedirectPath } from '@/lib/astro/guards'
+const currentUser = Astro.locals.user
+if (!currentUser) return Astro.redirect(loginRedirectPath(Astro.url))
+
+---
+
+<AdminLayout>
+  <div>
+    <h1 class="font-display text-3xl font-bold text-signal-ink">收藏一张新专辑</h1>
+    <p class="mt-1 text-sm text-signal-muted">填写专辑信息与正文，保存草稿或直接发布。</p>
+    <div class="mt-8">
+      <ContentForm client:load kind="review" />
+    </div>
+  </div>
+</AdminLayout>

@@ -1,0 +1,21 @@
+---
+import { sanitizeContent } from '@/lib/sanitize'
+
+interface Props {
+  html: string
+  class?: string
+}
+
+const { html, class: className = '' } = Astro.props
+// Sanitization happens here as well as at write time so content imported from
+// the legacy database is also cleaned.
+const clean = sanitizeContent(html)
+---
+
+{
+  clean ? (
+    <div class={`prose-signal ${className}`} set:html={clean} />
+  ) : (
+    <p class="text-sm text-signal-dim">暂无正文。</p>
+  )
+}

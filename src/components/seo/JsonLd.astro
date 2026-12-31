@@ -1,0 +1,13 @@
+---
+import { serializeJsonLd } from '@/lib/seo/jsonld'
+
+interface Props {
+  data: Record<string, unknown> | Record<string, unknown>[]
+}
+
+const { data } = Astro.props
+// serializeJsonLd escapes `<` so stored content cannot break out of the tag.
+const json = serializeJsonLd(data)
+---
+
+<script is:inline type="application/ld+json" set:html={json} />

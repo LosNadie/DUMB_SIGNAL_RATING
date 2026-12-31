@@ -12,16 +12,14 @@
     "resolveJsonModule": true
   },
   "include": [".astro/types.d.ts", "src/**/*"],
-  "_comment": "Round 1 keeps the unmigrated Next.js files out of the type check. Round 2 (Astro migration) must delete this exclude list (and this _comment) once src/app, src/actions, src/components, src/server, src/lib/data, src/lib/prisma.ts and src/lib/auth/session.ts are gone or rewritten; src/pages, src/layouts and the Astro src/middleware.ts are already covered by include.",
+  "_comment": "Round 2 (frontend) removed src/app and rewrote src/components as Astro components + React islands, so both are now type-checked. Still excluded: the legacy Next.js/Prisma modules owned by the backend lane (src/actions, src/server, src/lib/data, src/lib/prisma.ts, src/lib/auth/session.ts) which Round 2 (backend) replaces with Drizzle/SQLite implementations.",
   "exclude": [
     "node_modules",
     "dist",
     "tests",
     "prisma",
     "scripts",
-    "src/app",
     "src/actions",
-    "src/components",
     "src/server",
     "src/lib/data",
     "src/lib/prisma.ts",

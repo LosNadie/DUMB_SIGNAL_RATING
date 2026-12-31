@@ -1,0 +1,156 @@
+---
+/**
+ * Comment thread — static HTML (zero React) for the list itself.
+ *
+ * - Logged-in visitors get the `CommentForm` React island (`client:load`).
+ * - Logged-out visitors get 0 KB of framework JS on the whole detail page.
+ * - Deleting a comment is a ~20 line inline script calling `DELETE /api/comments`.
+ */
+import { CommentForm } from '@/components/detail/comment-form'
+import { formatDateTime } from '@/lib/format'
+import type { CommentTarget, CommentNode } from '@/types/content'
+import type { SessionUser } from '@/types/auth'
+
+interface Props {
+  targetType: CommentTarget
+  targetId: number
+  path: string
+  comments: CommentNode[]
+  user: SessionUser | null
+}
+
+const { targetType, targetId, path, comments, user } = Astro.props
+
+const total = comments.reduce((sum, comment) => sum + 1 + comment.replies.length, 0)
+const canModerate = user?.role === 'ADMIN' || user?.role === 'EDITOR'
+const ownTopLevel = user
+  ? (comments.find((comment) => comment.user.id === user.userId) ?? null)
+  : null
+
+const toDate = (value: CommentNode['createdAt']) => new Date(value as string | Date)
+---
+
+<section id="comments" aria-labelledby="comments-heading" class="mt-14 border-t border-white/10 pt-10">
+  <div class="flex items-baseline justify-between">
+    <h2 id="comments-heading" class="font-display text-2xl font-medium text-[#f5f3ee]">评论</h2>
+    <span class="text-[0.875rem] tabular-nums text-[#8a867f]">{total} 条</span>
+  </div>
+
+  {
+    user ? (
+      <CommentForm
+        client:load
+        targetType={targetType}
+        targetId={targetId}
+        path={path}
+        existingContent={ownTopLevel?.content}
+      />
+    ) : (
+      <p class="mt-6 rounded-xl border border-white/10 bg-[#131418] px-4 py-3.5 text-[0.875rem] text-[#9f9b94]">
+        <a
+          href={`/login?next=${encodeURIComponent(path)}`}
+          class="font-medium text-[#f5f3ee] underline decoration-white/35 underline-offset-4 transition-colors duration-200 hover:decoration-white"
+        >
+          登录
+        </a>{' '}
+        后参与讨论。
+      </p>
+    )
+  }
+
+  {
+    comments.length === 0 ? (
+      <p class="mt-8 text-[0.875rem] text-[#78746d]">还没有评论，欢迎写下你的听感或观影记录。</p>
+    ) : (
+      <ul class="mt-8 space-y-4">
+        {comments.map((comment) => (
+          <li class="rounded-xl border border-white/10 bg-[#131418] p-5">
+            <article>
+              <div class="flex items-baseline gap-3">
+                <span class="text-[0.875rem] font-medium text-[#f5f3ee]">
+                  {comment.user.username}
+                </span>
+                <time
+                  datetime={toDate(comment.createdAt).toISOString()}
+                  class="text-[0.8125rem] text-[#78746d]"
+                >
+                  {formatDateTime(toDate(comment.createdAt))}
+                </time>
+                {user && (user.userId === comment.user.id || canModerate) && (
+                  <button
+                    type="button"
+                    data-comment-delete={comment.id}
+                    class="ml-auto cursor-pointer text-[0.8125rem] text-[#8a867f] transition-colors duration-200 hover:text-[#e89174]"
+                  >
+                    删除
+                  </button>
+                )}
+              </div>
+              <p class="mt-2 whitespace-pre-wrap text-[0.9375rem] leading-relaxed text-[#d7d2c9]">
+                {comment.content}
+              </p>
+            </article>
+
+            {comment.replies.length > 0 && (
+              <ul class="mt-4 space-y-4 border-l border-white/10 pl-4">
+                {comment.replies.map((reply) => (
+                  <li>
+                    <article>
+                      <div class="flex items-baseline gap-3">
+                        <span class="text-[0.875rem] font-medium text-[#f5f3ee]">
+                          {reply.user.username}
+                        </span>
+                        <time
+                          datetime={toDate(reply.createdAt).toISOString()}
+                          class="text-[0.8125rem] text-[#78746d]"
+                        >
+                          {formatDateTime(toDate(reply.createdAt))}
+                        </time>
+                        {user && (user.userId === reply.user.id || canModerate) && (
+                          <button
+                            type="button"
+                            data-comment-delete={reply.id}
+                            class="ml-auto cursor-pointer text-[0.8125rem] text-[#8a867f] transition-colors duration-200 hover:text-[#e89174]"
+                          >
+                            删除
+                          </button>
+                        )}
+                      </div>
+                      <p class="mt-2 whitespace-pre-wrap text-[0.9375rem] leading-relaxed text-[#d7d2c9]">
+                        {reply.content}
+                      </p>
+                    </article>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</section>
+
+<script>
+  document.addEventListener('click', async (event) => {
+    const target = event.target as HTMLElement | null
+    const button = target?.closest<HTMLButtonElement>('[data-comment-delete]')
+    if (!button) return
+
+    const id = Number(button.dataset.commentDelete)
+    if (!Number.isInteger(id) || id <= 0) return
+
+    button.disabled = true
+    try {
+      const response = await fetch('/api/comments', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      })
+      if (!response.ok) throw new Error('delete failed')
+      window.location.reload()
+    } catch {
+      button.disabled = false
+    }
+  })
+</script>

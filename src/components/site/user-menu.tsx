@@ -1,12 +1,14 @@
 'use client'
 
-import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
-import { logoutAction } from '@/actions/auth'
 import type { CurrentUser } from '@/types/auth'
 
+/**
+ * Account dropdown (kept available for future header placement; the current
+ * design renders the bare three-tab chrome nav without it). Framework-free:
+ * links are plain anchors and logout calls `POST /api/auth/logout`.
+ */
 export function UserMenu({
   user,
   dark = false,
@@ -16,12 +18,6 @@ export function UserMenu({
 }) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
-  const pathname = usePathname()
-  const router = useRouter()
-
-  useEffect(() => {
-    setOpen(false)
-  }, [pathname])
 
   useEffect(() => {
     if (!open) return
@@ -39,9 +35,18 @@ export function UserMenu({
     }
   }, [open])
 
+  async function logout() {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' })
+    } finally {
+      setOpen(false)
+      window.location.assign('/')
+    }
+  }
+
   if (!user) {
     return (
-      <Link
+      <a
         href="/login"
         className={`inline-flex h-9 items-center rounded-full px-4 text-[0.875rem] font-medium transition-[background,color,border-color,box-shadow] duration-200 ${
           dark
@@ -50,7 +55,7 @@ export function UserMenu({
         }`}
       >
         登录
-      </Link>
+      </a>
     )
   }
 
@@ -79,7 +84,7 @@ export function UserMenu({
               : 'border border-signal-border bg-signal-panel-soft'
           }`}
         >
-          <Link
+          <a
             href="/profile"
             role="menuitem"
             className={`block px-4 py-2.5 text-sm font-medium transition-colors ${
@@ -89,10 +94,10 @@ export function UserMenu({
             }`}
           >
             个人主页
-          </Link>
+          </a>
           {(user.role === 'ADMIN' || user.role === 'EDITOR') && (
             <>
-              <Link
+              <a
                 href="/admin"
                 role="menuitem"
                 className={`block px-4 py-2.5 text-sm font-medium transition-colors ${
@@ -102,8 +107,8 @@ export function UserMenu({
                 }`}
               >
                 收藏后台
-              </Link>
-              <Link
+              </a>
+              <a
                 href="/admin/reviews/new"
                 role="menuitem"
                 className={`block px-4 py-2 text-sm transition-colors ${
@@ -113,8 +118,8 @@ export function UserMenu({
                 }`}
               >
                 收藏专辑
-              </Link>
-              <Link
+              </a>
+              <a
                 href="/admin/anime/new"
                 role="menuitem"
                 className={`block px-4 py-2 text-sm transition-colors ${
@@ -124,8 +129,8 @@ export function UserMenu({
                 }`}
               >
                 收藏动漫
-              </Link>
-              <Link
+              </a>
+              <a
                 href="/admin/movies/new"
                 role="menuitem"
                 className={`block px-4 py-2 text-sm transition-colors ${
@@ -135,19 +140,14 @@ export function UserMenu({
                 }`}
               >
                 收藏电影
-              </Link>
+              </a>
             </>
           )}
           <div className={`my-1 border-t ${dark ? 'border-white/10' : 'border-signal-border'}`} />
           <button
             type="button"
             role="menuitem"
-            onClick={() => {
-              void logoutAction().then(() => {
-                setOpen(false)
-                router.refresh()
-              })
-            }}
+            onClick={() => void logout()}
             className={`block w-full cursor-pointer px-4 py-2.5 text-left text-sm transition-colors ${
               dark
                 ? 'text-[#9aa0ac] hover:bg-white/[0.08] hover:text-white'

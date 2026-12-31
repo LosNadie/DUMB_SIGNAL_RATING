@@ -865,7 +865,10 @@ export function LiquidMetalHero() {
       const rect = container.getBoundingClientRect()
       width = Math.max(320, Math.round(rect.width))
       height = Math.max(220, Math.round(rect.height))
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      // Phones get a lower pixel-ratio cap: the shader is fill-rate bound and a
+      // 3x canvas makes touch scrolling stutter. Desktop keeps the crisp 2x.
+      const dprCap = window.innerWidth < 768 ? 1.5 : 2
+      const dpr = Math.min(window.devicePixelRatio || 1, dprCap)
       canvas.width = Math.round(width * dpr)
       canvas.height = Math.round(height * dpr)
       canvas.style.width = `${width}px`

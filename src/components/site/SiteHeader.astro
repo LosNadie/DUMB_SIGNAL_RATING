@@ -1,0 +1,46 @@
+---
+/**
+ * Floating liquid-glass primary nav. Pure `.astro` — active state is resolved
+ * on the server from `Astro.url.pathname`, so the header ships zero JS.
+ */
+const CHROME_NAV = [
+  { href: '/music', label: 'MUSIC' },
+  { href: '/anime', label: 'ANIME' },
+  { href: '/movie', label: 'MOVIE' },
+] as const
+
+const pathname = Astro.url.pathname
+const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
+---
+
+<header
+  class="pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center px-4 pt-7 sm:pt-9"
+>
+  <nav aria-label="主导航" class="pointer-events-auto flex items-center gap-3 sm:gap-5">
+    {
+      CHROME_NAV.map((item) => (
+        <a
+          href={item.href}
+          aria-current={isActive(item.href) ? 'page' : undefined}
+          class:list={[
+            'group relative inline-flex rounded-full p-[1px] transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98]',
+            isActive(item.href)
+              ? 'bg-gradient-to-b from-white via-[#d4dbe6] to-white/85 shadow-[0_12px_34px_-8px_rgba(218,226,240,0.48)]'
+              : 'bg-gradient-to-b from-white/45 via-white/14 to-white/28 shadow-[0_14px_34px_-14px_rgba(0,0,0,0.95)] hover:-translate-y-0.5 hover:shadow-[0_12px_34px_-8px_rgba(218,226,240,0.42)]',
+          ]}
+        >
+          <span
+            class:list={[
+              'relative inline-flex h-10 items-center justify-center overflow-hidden rounded-full px-5 text-[0.8125rem] font-medium tracking-[0.26em] backdrop-blur-xl transition-[background,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-11 sm:px-8',
+              isActive(item.href)
+                ? 'bg-gradient-to-b from-[#ffffff] via-[#d7dce5] to-[#eff2f7] text-[#0d0e11] shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]'
+                : 'bg-gradient-to-b from-[#26282e]/90 via-[#121316]/95 to-[#1c1e24]/92 text-[#dde1e8] shadow-[inset_0_1px_0_rgba(255,255,255,0.34),inset_0_-1px_0_rgba(0,0,0,0.65)] group-hover:from-[#ffffff] group-hover:via-[#d7dce5] group-hover:to-[#eff2f7] group-hover:text-[#0d0e11] group-hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]',
+            ]}
+          >
+            <span class="relative z-10 translate-x-[0.13em]">{item.label}</span>
+          </span>
+        </a>
+      ))
+    }
+  </nav>
+</header>

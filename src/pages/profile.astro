@@ -1,0 +1,144 @@
+---
+import SiteLayout from '@/layouts/SiteLayout.astro'
+import { toDate } from '@/lib/astro/params'
+import { formatDateTime } from '@/lib/format'
+import { buildPageMeta } from '@/lib/seo/metadata'
+import * as contentService from '@/server/content-service'
+import type { ProfileData } from '@/types/content'
+
+const user = Astro.locals.user
+if (!user) {
+  return Astro.redirect(`/login?next=${encodeURIComponent('/profile')}`)
+}
+
+const meta = buildPageMeta({
+  title: '个人主页',
+  path: '/profile',
+  noindex: true,
+  nofollow: true,
+})
+
+const ROLE_LABEL: Record<string, string> = {
+  ADMIN: '管理员',
+  EDITOR: '编辑',
+  USER: '用户',
+}
+
+/**
+ * View-model comes from `getProfileData(userId, role)` in
+ * `src/server/content-service.ts` (contract: `ProfileData` in types/content.ts).
+ * Accessed defensively so the page still renders (empty state) if the backend
+ * has not exported it yet.
+ */
+const service = contentService as unknown as {
+  getProfileData?: (userId: number, role: string) => Promise<ProfileData>
+}
+const data: ProfileData = service.getProfileData
+  ? await service.getProfileData(user.userId, user.role)
+  : { comments: [], reviews: [] }
+const { comments, reviews } = data
+const canEdit = user.role === 'ADMIN' || user.role === 'EDITOR'
+---
+
+<SiteLayout meta={meta}>
+  <div class="mx-auto max-w-[900px] px-5 pb-20 pt-10 md:px-8 md:pt-14">
+    <div class="chrome-panel rounded-2xl p-8 md:p-10">
+      <h1 class="chrome-text font-display text-4xl font-medium">{user.username}</h1>
+
+      <dl class="mt-7 grid grid-cols-2 gap-6 border-t border-white/10 pt-6 text-sm sm:grid-cols-4">
+        <div>
+          <dt class="text-[0.8125rem] text-[#7e8490]">邮箱</dt>
+          <dd class="mt-1 break-all text-[#eef1f6]">{user.email}</dd>
+        </div>
+        <div>
+          <dt class="text-[0.8125rem] text-[#7e8490]">角色</dt>
+          <dd class="mt-1 text-[#eef1f6]">{ROLE_LABEL[user.role] ?? user.role}</dd>
+        </div>
+        <div>
+          <dt class="text-[0.8125rem] text-[#7e8490]">评论</dt>
+          <dd class="mt-1 font-display text-lg tabular-nums text-[#eef1f6]">{comments.length}</dd>
+        </div>
+        {
+          canEdit && (
+            <div>
+              <dt class="text-[0.8125rem] text-[#7e8490]">工作台</dt>
+              <dd class="mt-1">
+                <a
+                  href="/admin"
+                  class="chrome-control inline-block rounded-full px-3.5 py-1 text-[0.8125rem] font-medium text-[#eef1f6] transition-[border-color,color] duration-200 hover:border-white/45 hover:text-white"
+                >
+                  收藏后台 →
+                </a>
+              </dd>
+            </div>
+          )
+        }
+      </dl>
+    </div>
+
+    <section class="chrome-panel mt-8 rounded-2xl p-6 md:p-8">
+      <h2 class="font-display text-xl font-medium text-[#eef1f6]">我的评论</h2>
+      {
+        comments.length === 0 ? (
+          <p class="mt-4 text-[0.9375rem] text-[#8d939f]">还没有发表过评论。</p>
+        ) : (
+          <ul class="mt-4 divide-y divide-white/10">
+            {comments.map((comment) => {
+              const target = comment.review
+                ? { href: `/music/${comment.review.slug}`, label: comment.review.title }
+                : comment.anime
+                  ? { href: `/anime/${comment.anime.slug}`, label: comment.anime.title }
+                  : comment.movie
+                    ? { href: `/movie/${comment.movie.slug}`, label: comment.movie.title }
+                    : null
+              const createdAt = toDate(comment.createdAt)
+              return (
+                <li class="py-4">
+                  <div class="flex items-baseline gap-3">
+                    {target ? (
+                      <a
+                        href={target.href}
+                        class="text-[0.9375rem] font-medium text-[#eef1f6] transition-colors duration-200 hover:text-white"
+                      >
+                        {target.label}
+                      </a>
+                    ) : (
+                      <span class="text-[0.9375rem] text-[#7c828f]">内容已删除</span>
+                    )}
+                    <time class="text-[0.8125rem] text-[#7c828f]">
+                      {createdAt ? formatDateTime(createdAt) : ''}
+                    </time>
+                  </div>
+                  <p class="mt-1.5 line-clamp-2 text-[0.9375rem] text-[#9ca2ae]">{comment.content}</p>
+                </li>
+              )
+            })}
+          </ul>
+        )
+      }
+    </section>
+
+    {
+      reviews.length > 0 && (
+        <section class="chrome-panel mt-8 rounded-2xl p-6 md:p-8">
+          <h2 class="font-display text-xl font-medium text-[#eef1f6]">我收藏的乐评</h2>
+          <ul class="mt-4 divide-y divide-white/10">
+            {reviews.map((review) => (
+              <li class="flex items-baseline justify-between py-3.5">
+                <a
+                  href={`/music/${review.slug}`}
+                  class="text-[0.9375rem] font-medium text-[#eef1f6] transition-colors duration-200 hover:text-white"
+                >
+                  {review.title}
+                </a>
+                <span class="text-[0.8125rem] text-[#9ca2ae]">
+                  {review.status === 'PUBLISHED' ? '已发布' : '草稿'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </div>
+</SiteLayout>

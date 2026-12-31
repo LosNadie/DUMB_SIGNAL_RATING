@@ -455,3 +455,57 @@ export interface ViewsRequest {
   type: ContentType
   id: number
 }
+
+// ---------------------------------------------------------------------------
+// Page view-models consumed by Astro pages (Round 2)
+// ---------------------------------------------------------------------------
+
+/**
+ * Aggregates for `/admin` — expected from
+ * `getAdminDashboard()` in `src/server/content-service.ts`.
+ */
+export interface AdminDashboardData {
+  reviews: number
+  anime: number
+  movies: number
+  /** Reviews whose status is DRAFT. */
+  drafts: number
+  users: number
+  comments: number
+  latest: {
+    id: number
+    title: string
+    status: ContentStatus
+    updatedAt: DateLike
+    views: number
+  }[]
+}
+
+/** One comment on `/profile`, with its target resolved. */
+export interface ProfileCommentItem {
+  id: number
+  content: string
+  createdAt: DateLike
+  review: { slug: string; title: string } | null
+  anime: { slug: string; title: string } | null
+  movie: { slug: string; title: string } | null
+}
+
+/** One authored review on `/profile`. */
+export interface ProfileReviewItem {
+  id: number
+  slug: string
+  title: string
+  publishedAt: DateLike
+  status: ContentStatus
+}
+
+/**
+ * `/profile` view-model — expected from
+ * `getProfileData(userId, role)` in `src/server/content-service.ts`.
+ * `reviews` is always `[]` for `USER` accounts.
+ */
+export interface ProfileData {
+  comments: ProfileCommentItem[]
+  reviews: ProfileReviewItem[]
+}

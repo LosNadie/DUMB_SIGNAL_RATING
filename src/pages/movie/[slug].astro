@@ -1,0 +1,165 @@
+---
+import CoverCard from '@/components/catalog/CoverCard.astro'
+import CommentSection from '@/components/detail/CommentSection.astro'
+import DetailHero from '@/components/detail/DetailHero.astro'
+import Prose from '@/components/detail/Prose.astro'
+import ViewTracker from '@/components/detail/ViewTracker.astro'
+import NotFoundView from '@/components/site/NotFoundView.astro'
+import SiteLayout from '@/layouts/SiteLayout.astro'
+import { safeDecode, toDate } from '@/lib/astro/params'
+import { listComments } from '@/lib/data/comments'
+import { getMovieById, getMovieBySlug, listRelatedMovies } from '@/lib/data/movies'
+import { formatDate, formatViews } from '@/lib/format'
+import { breadcrumbJsonLd, movieJsonLd } from '@/lib/seo/jsonld'
+import { buildPageMeta, contentTitle, type PageMeta } from '@/lib/seo/metadata'
+import { isNumericId } from '@/lib/slug'
+import type { CommentNode, GenreDto, MovieCardItem } from '@/types/content'
+
+const decoded = safeDecode(Astro.params.slug ?? '')
+const legacyId = isNumericId(decoded)
+const movie = legacyId ? await getMovieById(Number(decoded)) : await getMovieBySlug(decoded)
+
+// Legacy numeric IDs (`/movie/42`) permanently redirect to the slug URL.
+if (movie && legacyId) {
+  return Astro.redirect(`/movie/${movie.slug}`, 308)
+}
+
+const user = Astro.locals.user
+let meta: PageMeta
+let comments: CommentNode[] = []
+let related: MovieCardItem[] = []
+let path = '/movie'
+
+if (!movie) {
+  Astro.response.status = 404
+  meta = buildPageMeta({ title: '电影不存在', path: '/movie', noindex: true, nofollow: true })
+} else {
+  path = `/movie/${movie.slug}`
+  meta = buildPageMeta({
+    title: contentTitle(movie.title, movie.director),
+    description: movie.excerpt,
+    path,
+    image: movie.coverImage || movie.backgroundImage,
+    type: 'article',
+    publishedTime: movie.publishedAt,
+    modifiedTime: movie.updatedAt,
+    keywords: [
+      movie.title,
+      movie.director,
+      ...movie.genres.map((genre: GenreDto) => genre.name),
+      '电影',
+      '影评',
+    ],
+  })
+
+  const [commentList, relatedList] = await Promise.all([
+    listComments('MOVIE', movie.id),
+    listRelatedMovies(movie.id, 3),
+  ])
+  comments = commentList
+  related = relatedList
+}
+---
+
+{
+  !movie ? (
+    <SiteLayout meta={meta}>
+      <NotFoundView />
+    </SiteLayout>
+  ) : (
+    <SiteLayout
+      meta={meta}
+      jsonLd={[
+        movieJsonLd({
+          title: movie.title,
+          path,
+          description: movie.excerpt ?? '',
+          score: Number(movie.score),
+          image: movie.coverImage || movie.backgroundImage,
+          director: movie.director,
+          actors: movie.actors,
+          releaseDate: movie.releaseDate,
+          genres: movie.genres.map((genre: GenreDto) => genre.name),
+          publishedAt: movie.publishedAt,
+        }),
+        breadcrumbJsonLd([
+          { name: '首页', path: '/' },
+          { name: '电影', path: '/movie' },
+          { name: movie.title, path },
+        ]),
+      ]}
+    >
+      <ViewTracker type="movie" id={movie.id} />
+
+      <DetailHero
+        accent="movie"
+        aspect="poster"
+        backHref="/movie"
+        backLabel="返回电影与银幕"
+        title={movie.title}
+        subtitle={movie.director}
+        score={Number(movie.score)}
+        imageUrl={movie.coverImage}
+        backgroundImage={movie.backgroundImage || movie.coverImage}
+        genres={movie.genres.map((genre: GenreDto) => genre.name)}
+        facts={[
+          {
+            label: '上映年份',
+            value: toDate(movie.releaseDate)
+              ? formatDate(toDate(movie.releaseDate) as Date).slice(0, 4)
+              : '未知',
+          },
+          { label: '导演', value: movie.director },
+          { label: '制片地区', value: movie.region || '未知' },
+          { label: '主演', value: movie.actors.slice(0, 3).join(' / ') || '未知' },
+          {
+            label: '发布日期',
+            value: toDate(movie.publishedAt)
+              ? formatDate(toDate(movie.publishedAt) as Date)
+              : '未知',
+          },
+          { label: '阅读次数', value: formatViews(movie.views) },
+        ]}
+      />
+
+      <article class="mx-auto max-w-[780px] px-5 py-12 md:px-8 md:py-16">
+        <Prose html={movie.contentHtml} />
+        <CommentSection
+          targetType="MOVIE"
+          targetId={movie.id}
+          path={path}
+          comments={comments}
+          user={user}
+        />
+      </article>
+
+      {related.length > 0 && (
+        <section class="mx-auto max-w-[1140px] border-t border-white/10 px-5 py-14 md:px-8 md:py-18">
+          <h2 class="font-display text-2xl font-medium text-[#f5f3ee]">更多银幕笔记</h2>
+          <div class="mt-8 grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:gap-x-7">
+            {related.map((item) => (
+              <CoverCard
+                accent="movie"
+                aspect="poster"
+                href={`/movie/${item.slug}`}
+                title={item.title}
+                meta={item.director}
+                submeta={[
+                  item.region,
+                  toDate(item.releaseDate)
+                    ? String((toDate(item.releaseDate) as Date).getUTCFullYear())
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                imageUrl={item.coverImage || item.backgroundImage}
+                score={Number(item.score)}
+                genres={item.genres.map((genre: GenreDto) => genre.name)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+    </SiteLayout>
+  )
+}

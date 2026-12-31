@@ -1,9 +1,7 @@
 'use client'
 
 import { ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import Image from 'next/image'
-import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { resolveImageUrl } from '@/lib/images'
 
@@ -31,6 +29,11 @@ function formatScore(score: number | string): string {
  * - Click: background deck blurs with depth-of-field while the selected card
  *   elevates upright into foreground focus with a 3D flip, revealing the
  *   two-zone editorial card (upper metadata + excerpt + link, lower half-bleed art)
+ *
+ * Mobile: `touch-action: pan-y` keeps vertical page scrolling native; a swipe
+ * only steps the deck when it is clearly horizontal (`|dx| > 42` and
+ * `|dx| > |dy| * 1.2`). Narrow viewports tighten the fan spacing and card
+ * width so the arc is not clipped.
  */
 export function LiquidCardDeck({
   items,
@@ -46,7 +49,8 @@ export function LiquidCardDeck({
   const [hoveredId, setHoveredId] = useState<number | null>(null)
   const [activeId, setActiveId] = useState<number | null>(null)
   const [flipped, setFlipped] = useState(false)
-  const [touchStartX, setTouchStartX] = useState<number | null>(null)
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null)
+  const [viewportWidth, setViewportWidth] = useState(0)
 
   // Reset cleanly when filters change the item list
   useEffect(() => {
@@ -55,6 +59,16 @@ export function LiquidCardDeck({
     setFlipped(false)
     setHoveredId(null)
   }, [items])
+
+  // Track viewport width so the fan geometry can tighten on phones.
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth)
+    onResize()
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  const isCompact = viewportWidth > 0 && viewportWidth < 640
 
   const activeIndex = activeId !== null ? items.findIndex((i) => i.id === activeId) : -1
   const activeItem = activeIndex >= 0 ? items[activeIndex] : null
@@ -127,17 +141,29 @@ export function LiquidCardDeck({
       <div
         onTouchStart={(e) => {
           if (activeId !== null) return
-          setTouchStartX(e.touches[0]?.clientX ?? null)
+          const touch = e.touches[0]
+          touchStartRef.current = touch ? { x: touch.clientX, y: touch.clientY } : null
+        }}
+        onTouchCancel={() => {
+          touchStartRef.current = null
         }}
         onTouchEnd={(e) => {
-          if (touchStartX === null || activeId !== null) return
-          const endX = e.changedTouches[0]?.clientX ?? touchStartX
-          const dx = endX - touchStartX
-          setTouchStartX(null)
-          if (Math.abs(dx) > 42) stepDeck(dx < 0 ? 1 : -1)
+          const start = touchStartRef.current
+          touchStartRef.current = null
+          if (!start || activeId !== null) return
+          const touch = e.changedTouches[0]
+          const endX = touch?.clientX ?? start.x
+          const endY = touch?.clientY ?? start.y
+          const dx = endX - start.x
+          const dy = endY - start.y
+          // Horizontal intent only — a vertical page scroll must never flip cards.
+          if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            stepDeck(dx < 0 ? 1 : -1)
+          }
         }}
         className="relative flex min-h-[540px] w-full flex-col items-center justify-center overflow-hidden rounded-[30px] border border-white/10 bg-[#0d0e12]/70 sm:min-h-[600px]"
         style={{
+          touchAction: 'pan-y',
           backgroundImage:
             'linear-gradient(to right, rgba(255,255,255,0.032) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.032) 1px, transparent 1px)',
           backgroundSize: '44px 44px',
@@ -177,14 +203,15 @@ export function LiquidCardDeck({
             if (hoveredOffset !== null && hoveredId !== item.id && absOffset <= 2.5) {
               const dir = offset > hoveredOffset ? 1 : -1
               const dist = Math.abs(offset - hoveredOffset)
-              if (dist <= 2.1) pushX = dir * (28 / dist)
+              if (dist <= 2.1) pushX = dir * ((isCompact ? 14 : 28) / dist)
             }
 
-            // Graceful CollectUI arced fan geometry with clean breathing gaps between cards
-            const spacingX = 234
+            // Graceful CollectUI arced fan geometry with clean breathing gaps between cards.
+            // Phones get a tighter arc so the outer cards are not clipped off-canvas.
+            const spacingX = isCompact ? 96 : 234
             const tx = offset * spacingX + pushX
-            const ty = absOffset * absOffset * 18 - (isHovered ? 28 : 0)
-            const rot = offset * 6.4 * (isHovered ? 0.25 : 1)
+            const ty = absOffset * absOffset * (isCompact ? 12 : 18) - (isHovered ? (isCompact ? 14 : 28) : 0)
+            const rot = offset * (isCompact ? 5 : 6.4) * (isHovered ? 0.25 : 1)
             const scale = isHovered ? 1.06 : Math.max(0.86, 1 - absOffset * 0.04)
             const zIndex = isHovered ? 30 : 20 - Math.round(absOffset * 4)
             const opacity = visible ? (absOffset > 2 ? 0.25 : 1) : 0
@@ -202,7 +229,7 @@ export function LiquidCardDeck({
                   opacity,
                   pointerEvents: visible ? 'auto' : 'none',
                 }}
-                className="absolute w-[204px] transition-[transform,opacity,box-shadow] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-[214px]"
+                className="absolute w-[156px] transition-[transform,opacity,box-shadow] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-[214px]"
               >
                 <button
                   type="button"
@@ -212,12 +239,12 @@ export function LiquidCardDeck({
                 >
                   {/* Internal liquid refraction of artwork */}
                   <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[22px]">
-                    <Image
+                    <img
                       src={coverSrc}
                       alt=""
-                      fill
-                      sizes="160px"
-                      className="scale-125 object-cover opacity-[0.14] blur-2xl transition-opacity duration-300 group-hover:opacity-[0.24]"
+                      loading="lazy"
+                      decoding="async"
+                      className="absolute inset-0 size-full scale-125 object-cover opacity-[0.14] blur-2xl transition-opacity duration-300 group-hover:opacity-[0.24]"
                     />
                     <div className="absolute inset-0 bg-gradient-to-br from-white/[0.11] via-transparent to-black/35" />
                     <div className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-white/55 to-transparent" />
@@ -225,27 +252,27 @@ export function LiquidCardDeck({
 
                   {/* Card artwork frame */}
                   <div className="relative z-10 flex-1 overflow-hidden rounded-[15px] border border-white/16 bg-[#0b0c10] shadow-[0_14px_30px_-14px_rgba(0,0,0,0.9)]">
-                    <Image
+                    <img
                       src={coverSrc}
                       alt={item.title}
-                      fill
-                      sizes="240px"
-                      priority={absOffset <= 1}
-                      className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                      loading={absOffset <= 1 ? 'eager' : 'lazy'}
+                      fetchPriority={absOffset <= 1 ? 'high' : undefined}
+                      decoding="async"
+                      className="absolute inset-0 size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
                     />
                   </div>
 
                   {/* Minimal liquid-glass card footer */}
                   <div className="relative z-10 px-1.5 pb-1 pt-3">
                     <div className="flex items-baseline justify-between gap-2">
-                      <h3 className="line-clamp-1 text-[0.9375rem] font-medium tracking-[-0.015em] text-[#f2f4f8]">
+                      <h3 className="line-clamp-1 text-[0.8125rem] font-medium tracking-[-0.015em] text-[#f2f4f8] sm:text-[0.9375rem]">
                         {item.title}
                       </h3>
-                      <span className="chrome-text shrink-0 text-[0.875rem] font-semibold tabular-nums">
+                      <span className="chrome-text shrink-0 text-[0.8125rem] font-semibold tabular-nums sm:text-[0.875rem]">
                         {formatScore(item.score)}
                       </span>
                     </div>
-                    <p className="mt-0.5 line-clamp-1 text-[0.8125rem] text-[#959ca9]">
+                    <p className="mt-0.5 line-clamp-1 text-[0.75rem] text-[#959ca9] sm:text-[0.8125rem]">
                       {item.meta}
                       {item.submeta ? <span className="text-[#69707d]"> · {item.submeta}</span> : null}
                     </p>
@@ -277,7 +304,7 @@ export function LiquidCardDeck({
             </button>
 
             {/* Minimal dot pagination indicator along lower rim */}
-            <div className="relative z-20 mb-5 flex items-center gap-2">
+            <div className="relative z-20 mb-5 flex max-w-[80%] flex-wrap items-center justify-center gap-2">
               {items.map((item, idx) => {
                 const isCenter = idx === centerIndex
                 return (
@@ -352,12 +379,11 @@ export function LiquidCardDeck({
                   style={{ backfaceVisibility: 'hidden' }}
                 >
                   <div className="relative h-full w-full overflow-hidden rounded-[18px] border border-white/15">
-                    <Image
+                    <img
                       src={resolveImageUrl(activeItem.imageUrl)}
                       alt={activeItem.title}
-                      fill
-                      sizes="360px"
-                      className="object-cover"
+                      decoding="async"
+                      className="absolute inset-0 size-full object-cover"
                     />
                   </div>
                 </div>
@@ -421,30 +447,29 @@ export function LiquidCardDeck({
                         <span />
                       )}
 
-                      <Link
+                      <a
                         href={activeItem.href}
                         className="chrome-button-solid inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[0.8125rem] font-medium transition-[transform,filter] duration-200 hover:-translate-y-0.5 hover:brightness-105"
                       >
                         <span>{ctaLabel}</span>
                         <ArrowUpRight className="size-3.5" />
-                      </Link>
+                      </a>
                     </div>
                   </div>
 
                   {/* LOWER ZONE: Flush half-bleed cover visual (echoing the CollectUI lower band!) */}
-                  <Link
+                  <a
                     href={activeItem.href}
                     className="group relative h-[42%] w-full shrink-0 overflow-hidden border-t border-white/12 bg-[#0b0c10]"
                   >
-                    <Image
+                    <img
                       src={resolveImageUrl(activeItem.imageUrl)}
                       alt={activeItem.title}
-                      fill
-                      sizes="360px"
-                      className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                      decoding="async"
+                      className="absolute inset-0 size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
                     />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/15" />
-                  </Link>
+                  </a>
                 </div>
               </div>
             </div>

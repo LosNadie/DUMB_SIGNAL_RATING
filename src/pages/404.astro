@@ -1,0 +1,24 @@
+---
+import '@/styles/globals.css'
+
+import NotFoundView from '@/components/site/NotFoundView.astro'
+
+Astro.response.status = 404
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f3ee" />
+    <meta name="color-scheme" content="light" />
+    <title>404 — DUMB SIGNAL</title>
+    <meta name="robots" content="noindex, follow" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="shortcut icon" href="/favicon-32.png" />
+  </head>
+  <body class="bg-signal-bg text-signal-fg antialiased">
+    <NotFoundView />
+  </body>
+</html>

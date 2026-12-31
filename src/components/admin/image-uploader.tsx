@@ -1,6 +1,5 @@
 'use client'
 
-import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -9,18 +8,23 @@ import { resolveImageUrl } from '@/lib/images'
 
 /**
  * Uploads a file to /api/admin/upload and stores the returned `/uploads/...`
- * path in a hidden input. The visible text input still allows pasting a URL.
+ * path in the named input. The visible text input still allows pasting a URL.
+ *
+ * Controlled-ish: `defaultValue` pushes in (so an AI draft can replace the
+ * cover), and `onValueChange` lets the form keep its own copy in sync.
  */
 export function ImageUploader({
   name,
   label,
   defaultValue = '',
   placeholder,
+  onValueChange,
 }: {
   name: string
   label: string
   defaultValue?: string
   placeholder?: string
+  onValueChange?: (value: string) => void
 }) {
   const [value, setValue] = useState(defaultValue)
   const [uploading, setUploading] = useState(false)
@@ -30,6 +34,11 @@ export function ImageUploader({
   useEffect(() => {
     setValue(defaultValue)
   }, [defaultValue])
+
+  function update(next: string) {
+    setValue(next)
+    onValueChange?.(next)
+  }
 
   async function handleFile(file: File) {
     setUploading(true)
@@ -41,7 +50,7 @@ export function ImageUploader({
       if (!response.ok || !data.url) {
         throw new Error(data.error?.message ?? '上传失败')
       }
-      setValue(data.url)
+      update(data.url)
       toast.success('图片已上传')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : '上传失败')
@@ -58,7 +67,7 @@ export function ImageUploader({
         <Input
           name={name}
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => update(event.target.value)}
           placeholder={placeholder ?? '/uploads/… 或图片链接'}
         />
         <button
@@ -82,7 +91,13 @@ export function ImageUploader({
       </div>
       {value && (
         <div className="relative mt-2 h-28 w-20 overflow-hidden border border-signal-border bg-signal-panel">
-          <Image src={resolveImageUrl(value)} alt="预览" fill sizes="80px" className="object-cover" />
+          <img
+            src={resolveImageUrl(value)}
+            alt="预览"
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 size-full object-cover"
+          />
         </div>
       )}
     </div>

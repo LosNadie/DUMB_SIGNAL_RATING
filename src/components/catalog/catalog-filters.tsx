@@ -1,8 +1,6 @@
 'use client'
 
 import { Check, ChevronDown, RotateCcw, Search, X } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
 import { cn } from '@/components/ui/cn'
@@ -156,7 +154,6 @@ export function CatalogFilters({
   searchPlaceholder,
   extra,
 }: CatalogFiltersProps) {
-  const router = useRouter()
   const [query, setQuery] = useState(filters.q)
 
   useEffect(() => {
@@ -174,7 +171,7 @@ export function CatalogFilters({
 
   const navigateWith = (patch: Partial<ListFilters>) => {
     const nextUrl = buildListQuery({ ...filters, ...patch, page: 1 }, basePath)
-    router.push(nextUrl)
+    window.location.assign(nextUrl)
   }
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -247,13 +244,13 @@ export function CatalogFilters({
           )}
 
           {hasFilter && (
-            <Link
+            <a
               href={basePath}
               className="inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[0.8125rem] text-[#969dab] transition-colors duration-200 hover:bg-white/[0.06] hover:text-white"
             >
               <RotateCcw className="size-3.5" />
               <span>重置</span>
-            </Link>
+            </a>
           )}
         </div>
 
@@ -266,7 +263,7 @@ export function CatalogFilters({
             {sortLinks.map((link) => {
               const active = filters.sort === link.sort && filters.order === link.order
               return (
-                <Link
+                <a
                   key={link.key}
                   href={buildListQuery(
                     { ...filters, sort: link.sort, order: link.order, page: 1 },
@@ -279,7 +276,7 @@ export function CatalogFilters({
                   )}
                 >
                   {link.label}
-                </Link>
+                </a>
               )
             })}
           </div>

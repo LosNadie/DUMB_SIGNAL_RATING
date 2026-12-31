@@ -1,0 +1,83 @@
+---
+import { buildListQuery, type ListFilters } from '@/lib/search-params'
+
+interface Props {
+  basePath: string
+  filters: ListFilters
+  page: number
+  pageCount: number
+}
+
+const { basePath, filters, page, pageCount } = Astro.props
+
+function buildPageWindow(current: number, total: number): (number | null)[] {
+  const windowSet = new Set<number>([1, total, current - 1, current, current + 1])
+  const sorted = [...windowSet]
+    .filter((value) => value >= 1 && value <= total)
+    .sort((a, b) => a - b)
+
+  const result: (number | null)[] = []
+  let previous = 0
+  for (const value of sorted) {
+    if (previous && value - previous > 1) result.push(null)
+    result.push(value)
+    previous = value
+  }
+  return result
+}
+
+const href = (target: number) => buildListQuery({ ...filters, page: target }, basePath)
+const pages = buildPageWindow(page, pageCount)
+---
+
+{
+  pageCount > 1 && (
+    <nav aria-label="分页" class="mt-14 flex items-center justify-center gap-2">
+      {page > 1 ? (
+        <a
+          href={href(page - 1)}
+          rel="prev"
+          class="chrome-control rounded-full px-4 py-2 text-[0.875rem] font-medium text-[#dde1e8] transition-[border-color,color] duration-200 hover:border-white/40 hover:text-white"
+        >
+          上一页
+        </a>
+      ) : (
+        <span class="rounded-full border border-white/8 px-4 py-2 text-[0.875rem] text-[#5e636d]">
+          上一页
+        </span>
+      )}
+
+      {pages.map((entry) =>
+        entry === null ? (
+          <span class="px-2 text-[#767c88]">…</span>
+        ) : (
+          <a
+            href={href(entry)}
+            aria-current={entry === page ? 'page' : undefined}
+            class={
+              entry === page
+                ? 'chrome-button-solid inline-flex size-9 items-center justify-center rounded-full font-display text-[0.875rem] tabular-nums'
+                : 'inline-flex size-9 items-center justify-center rounded-full text-[0.875rem] tabular-nums text-[#9ca2ae] transition-[background-color,color] duration-200 hover:bg-white/[0.08] hover:text-white'
+            }
+          >
+            {entry}
+          </a>
+        ),
+      )}
+
+      {page < pageCount ? (
+        <a
+          href={href(page + 1)}
+          rel="next"
+          class="chrome-control rounded-full px-4 py-2 text-[0.875rem] font-medium text-[#dde1e8] transition-[border-color,color] duration-200 hover:border-white/40 hover:text-white"
+        >
+          下一页
+        </a>
+      ) : (
+        <span class="rounded-full border border-white/8 px-4 py-2 text-[0.875rem] text-[#5e636d]">
+          下一页
+        </span>
+      )}
+    </nav>
+  )
+}

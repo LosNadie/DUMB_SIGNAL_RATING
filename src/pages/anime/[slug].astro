@@ -1,0 +1,154 @@
+---
+import CoverCard from '@/components/catalog/CoverCard.astro'
+import CommentSection from '@/components/detail/CommentSection.astro'
+import DetailHero from '@/components/detail/DetailHero.astro'
+import Prose from '@/components/detail/Prose.astro'
+import ViewTracker from '@/components/detail/ViewTracker.astro'
+import NotFoundView from '@/components/site/NotFoundView.astro'
+import SiteLayout from '@/layouts/SiteLayout.astro'
+import { safeDecode, toDate } from '@/lib/astro/params'
+import { getAnimeById, getAnimeBySlug, listRelatedAnime } from '@/lib/data/anime'
+import { listComments } from '@/lib/data/comments'
+import { formatDate, formatViews } from '@/lib/format'
+import { animeJsonLd, breadcrumbJsonLd } from '@/lib/seo/jsonld'
+import { buildPageMeta, contentTitle, type PageMeta } from '@/lib/seo/metadata'
+import { isNumericId } from '@/lib/slug'
+import type { AnimeCardItem, CommentNode, GenreDto } from '@/types/content'
+
+const decoded = safeDecode(Astro.params.slug ?? '')
+const legacyId = isNumericId(decoded)
+const anime = legacyId ? await getAnimeById(Number(decoded)) : await getAnimeBySlug(decoded)
+
+// Legacy numeric IDs (`/anime/42`) permanently redirect to the slug URL.
+if (anime && legacyId) {
+  return Astro.redirect(`/anime/${anime.slug}`, 308)
+}
+
+const user = Astro.locals.user
+let meta: PageMeta
+let comments: CommentNode[] = []
+let related: AnimeCardItem[] = []
+let path = '/anime'
+
+if (!anime) {
+  Astro.response.status = 404
+  meta = buildPageMeta({ title: '动漫不存在', path: '/anime', noindex: true, nofollow: true })
+} else {
+  path = `/anime/${anime.slug}`
+  meta = buildPageMeta({
+    title: contentTitle(anime.title, anime.studio),
+    description: anime.excerpt,
+    path,
+    image: anime.coverImage || anime.backgroundImage,
+    type: 'article',
+    publishedTime: anime.publishedAt,
+    modifiedTime: anime.updatedAt,
+    keywords: [anime.title, anime.studio, ...anime.genres.map((genre: GenreDto) => genre.name), '动漫'],
+  })
+
+  const [commentList, relatedList] = await Promise.all([
+    listComments('ANIME', anime.id),
+    listRelatedAnime(anime.id, 3),
+  ])
+  comments = commentList
+  related = relatedList
+}
+---
+
+{
+  !anime ? (
+    <SiteLayout meta={meta}>
+      <NotFoundView />
+    </SiteLayout>
+  ) : (
+    <SiteLayout
+      meta={meta}
+      jsonLd={[
+        animeJsonLd({
+          title: anime.title,
+          path,
+          description: anime.excerpt ?? '',
+          score: Number(anime.score),
+          image: anime.coverImage || anime.backgroundImage,
+          studio: anime.studio,
+          releaseDate: anime.releaseDate,
+          genres: anime.genres.map((genre: GenreDto) => genre.name),
+          publishedAt: anime.publishedAt,
+        }),
+        breadcrumbJsonLd([
+          { name: '首页', path: '/' },
+          { name: '动漫', path: '/anime' },
+          { name: anime.title, path },
+        ]),
+      ]}
+    >
+      <ViewTracker type="anime" id={anime.id} />
+
+      <DetailHero
+        accent="anime"
+        aspect="portrait"
+        backHref="/anime"
+        backLabel="返回动漫与番剧"
+        title={anime.title}
+        subtitle={anime.studio}
+        score={Number(anime.score)}
+        imageUrl={anime.coverImage}
+        backgroundImage={anime.backgroundImage || anime.coverImage}
+        genres={anime.genres.map((genre: GenreDto) => genre.name)}
+        facts={[
+          {
+            label: '首播年份',
+            value: toDate(anime.releaseDate)
+              ? formatDate(toDate(anime.releaseDate) as Date).slice(0, 4)
+              : '未知',
+          },
+          { label: '制作公司', value: anime.studio },
+          {
+            label: '发布日期',
+            value: toDate(anime.publishedAt)
+              ? formatDate(toDate(anime.publishedAt) as Date)
+              : '未知',
+          },
+          { label: '阅读次数', value: formatViews(anime.views) },
+          { label: '撰文', value: anime.author.username },
+        ]}
+      />
+
+      <article class="mx-auto max-w-[780px] px-5 py-12 md:px-8 md:py-16">
+        <Prose html={anime.contentHtml} />
+        <CommentSection
+          targetType="ANIME"
+          targetId={anime.id}
+          path={path}
+          comments={comments}
+          user={user}
+        />
+      </article>
+
+      {related.length > 0 && (
+        <section class="mx-auto max-w-[1140px] border-t border-white/10 px-5 py-14 md:px-8 md:py-18">
+          <h2 class="font-display text-2xl font-medium text-[#f5f3ee]">更多动漫档案</h2>
+          <div class="mt-8 grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:gap-x-7">
+            {related.map((item) => (
+              <CoverCard
+                accent="anime"
+                aspect="portrait"
+                href={`/anime/${item.slug}`}
+                title={item.title}
+                meta={item.studio}
+                submeta={
+                  toDate(item.releaseDate)
+                    ? String((toDate(item.releaseDate) as Date).getUTCFullYear())
+                    : undefined
+                }
+                imageUrl={item.coverImage || item.backgroundImage}
+                score={Number(item.score)}
+                genres={item.genres.map((genre: GenreDto) => genre.name)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+    </SiteLayout>
+  )
+}

@@ -1,0 +1,35 @@
+---
+import '@/styles/globals.css'
+
+import { LoginForm } from '@/components/auth/login-form'
+
+const next = Astro.url.searchParams.get('next') ?? undefined
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f3ee" />
+    <meta name="color-scheme" content="light" />
+    <title>登录 — DUMB SIGNAL</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="shortcut icon" href="/favicon-32.png" />
+  </head>
+  <body class="bg-signal-bg text-signal-fg antialiased">
+    <div
+      class="chrome-stage-bg flex min-h-svh flex-col items-center justify-center px-5 py-16 text-[#f2f4f8]"
+    >
+      <div class="chrome-panel w-full max-w-md rounded-2xl p-8 md:p-10">
+        <a href="/" class="mb-8 flex flex-col items-center">
+          <span class="chrome-text signal-logo text-2xl font-semibold tracking-[0.34em]">
+            DUMB
+          </span>
+        </a>
+        <LoginForm client:load next={next} />
+      </div>
+    </div>
+  </body>
+</html>

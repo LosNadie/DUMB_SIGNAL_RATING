@@ -1,0 +1,87 @@
+---
+import { ContentForm } from '@/components/admin/content-form'
+import AdminLayout from '@/layouts/AdminLayout.astro'
+import { toIsoString } from '@/lib/astro/params'
+import { getAdminMovie } from '@/server/content-service'
+import type { GenreDto } from '@/types/content'
+import { loginRedirectPath } from '@/lib/astro/guards'
+const currentUser = Astro.locals.user
+if (!currentUser) return Astro.redirect(loginRedirectPath(Astro.url))
+
+const numericId = Number(Astro.params.id)
+const saved = Astro.url.searchParams.get('saved')
+
+if (!Number.isInteger(numericId) || numericId <= 0) {
+  return Astro.redirect('/admin/movies')
+}
+
+const movie = await getAdminMovie(numericId)
+if (!movie) {
+  Astro.response.status = 404
+}
+
+---
+
+<AdminLayout>
+  {
+    !movie ? (
+      <div>
+        <h1 class="font-display text-3xl font-bold text-signal-ink">电影笔记不存在</h1>
+        <p class="mt-2 text-sm text-signal-muted">
+          这条记录可能已被删除。
+          <a href="/admin/movies" class="text-accent-terracotta underline underline-offset-4">
+            返回电影管理
+          </a>
+        </p>
+      </div>
+    ) : (
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="font-display text-3xl font-bold text-signal-ink">{movie.title}</h1>
+            <p class="mt-1 text-xs text-signal-dim">
+              #{movie.id} · {movie.status === 'PUBLISHED' ? '已发布' : '草稿'} · {movie.director}
+            </p>
+          </div>
+          <a
+            href={`/movie/${movie.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-[0.68rem] uppercase tracking-[0.16em] text-signal-muted underline underline-offset-4 hover:text-white"
+          >
+            前台查看 ↗
+          </a>
+        </div>
+
+        {saved && (
+          <p class="mt-4 border border-emerald-900/60 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-300">
+            已保存。
+          </p>
+        )}
+
+        <div class="mt-8">
+          <ContentForm
+            client:load
+            kind="movie"
+            values={{
+              id: movie.id,
+              slug: movie.slug,
+              title: movie.title,
+              director: movie.director,
+              actors: movie.actors,
+              region: movie.region ?? '',
+              releaseDate: toIsoString(movie.releaseDate),
+              excerpt: movie.excerpt ?? '',
+              contentHtml: movie.contentHtml,
+              coverImage: movie.coverImage ?? '',
+              backgroundImage: movie.backgroundImage ?? '',
+              score: Number(movie.score),
+              status: movie.status,
+              genres: movie.genres.map((genre: GenreDto) => genre.name),
+            }}
+          />
+        </div>
+      </div>
+    )
+  }
+</AdminLayout>

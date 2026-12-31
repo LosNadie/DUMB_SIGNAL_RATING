@@ -1,0 +1,40 @@
+---
+/**
+ * Fire-and-forget view counter — the old React island collapsed into an
+ * inline script (no React runtime on detail pages).
+ *
+ * Same behaviour as before: `localStorage` dedupes one view per target per
+ * 30 minutes, then `navigator.sendBeacon('/api/views')` reports it.
+ */
+interface Props {
+  type: 'review' | 'anime' | 'movie'
+  id: number
+}
+
+const { type, id } = Astro.props
+---
+
+<script is:inline define:vars={{ type, id }}>
+  ;(function () {
+    var key = 'dumb_view_' + type + '_' + id
+    try {
+      var last = Number(window.localStorage.getItem(key) || 0)
+      if (Date.now() - last < 1800000) return
+      window.localStorage.setItem(key, String(Date.now()))
+    } catch (e) {
+      /* Private mode: still count the view, just without deduplication. */
+    }
+
+    var payload = JSON.stringify({ type: type, id: id })
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon('/api/views', new Blob([payload], { type: 'application/json' }))
+    } else {
+      fetch('/api/views', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+        keepalive: true,
+      }).catch(function () {})
+    }
+  })()
+</script>

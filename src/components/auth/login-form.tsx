@@ -1,28 +1,85 @@
 'use client'
 
-import Link from 'next/link'
-import { useActionState, useState } from 'react'
+import { useState } from 'react'
 
-import { loginAction, registerAction, type AuthActionState } from '@/actions/auth'
 import { FieldError } from '@/components/ui/input'
-
-const initialState: AuthActionState = {}
+import type { ApiErrorResponse, AuthResponse } from '@/types/content'
 
 const INPUT_CLASS =
   'chrome-control h-11 w-full rounded-xl px-4 text-[0.9375rem] text-[#eef1f6] placeholder:text-[#767c88] transition-[border-color] duration-200 focus:border-white/45 focus:outline-none'
 
+interface AuthState {
+  error?: string
+  fieldErrors?: Record<string, string>
+}
+
+function readError(data: unknown): AuthState {
+  if (!data || typeof data !== 'object') return { error: '请求失败，请稍后重试' }
+  const payload = data as Partial<ApiErrorResponse>
+  const fields = payload.error?.fields
+  const fieldErrors: Record<string, string> = {}
+  if (fields) {
+    for (const [key, messages] of Object.entries(fields)) {
+      const first = Array.isArray(messages) ? messages[0] : messages
+      if (first) fieldErrors[key] = String(first)
+    }
+  }
+  const hasFields = Object.keys(fieldErrors).length > 0
+  return {
+    error: hasFields ? undefined : (payload.error?.message ?? '请求失败，请稍后重试'),
+    fieldErrors,
+  }
+}
+
 export function LoginForm({ next }: { next?: string }) {
   const [mode, setMode] = useState<'login' | 'register'>('login')
-  const [loginState, login, loginPending] = useActionState(loginAction, initialState)
-  const [registerState, register, registerPending] = useActionState(registerAction, initialState)
+  const [state, setState] = useState<AuthState>({})
+  const [pending, setPending] = useState(false)
 
   const isLogin = mode === 'login'
-  const state = isLogin ? loginState : registerState
-  const pending = isLogin ? loginPending : registerPending
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pending) return
+
+    const form = event.currentTarget
+    const body = new FormData(form)
+    // `next` is only meaningful for login; registration always lands on `/`.
+    if (!isLogin) body.delete('next')
+
+    setPending(true)
+    setState({})
+    try {
+      const response = await fetch(isLogin ? '/api/auth/login' : '/api/auth/register', {
+        method: 'POST',
+        body,
+      })
+      const data = (await response.json().catch(() => null)) as
+        | AuthResponse
+        | ApiErrorResponse
+        | null
+
+      if (!response.ok || !data || !('ok' in data)) {
+        setState(readError(data))
+        return
+      }
+
+      window.location.assign(data.redirectTo || '/')
+    } catch {
+      setState({ error: '网络异常，请稍后重试' })
+    } finally {
+      setPending(false)
+    }
+  }
+
+  function switchMode() {
+    setMode(isLogin ? 'register' : 'login')
+    setState({})
+  }
 
   return (
     <div>
-      <form action={isLogin ? login : register} className="space-y-4">
+      <form key={mode} onSubmit={handleSubmit} className="space-y-4">
         {next && <input type="hidden" name="next" value={next} />}
 
         <div>
@@ -97,7 +154,7 @@ export function LoginForm({ next }: { next?: string }) {
         <span>{isLogin ? '还没有账号？' : '已有账号？'}</span>
         <button
           type="button"
-          onClick={() => setMode(isLogin ? 'register' : 'login')}
+          onClick={switchMode}
           className="cursor-pointer font-medium text-[#eef1f6] underline decoration-white/30 underline-offset-4 transition-colors duration-200 hover:text-white hover:decoration-white"
         >
           {isLogin ? '注册账号' : '去登录'}
@@ -105,9 +162,9 @@ export function LoginForm({ next }: { next?: string }) {
       </div>
 
       <p className="mt-7 text-center text-[0.875rem] text-[#7c828f]">
-        <Link href="/" className="transition-colors duration-200 hover:text-white">
+        <a href="/" className="transition-colors duration-200 hover:text-white">
           返回首屏
-        </Link>
+        </a>
       </p>
     </div>
   )

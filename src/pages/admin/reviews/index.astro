@@ -1,0 +1,67 @@
+---
+import { AdminTable, type AdminRow } from '@/components/admin/admin-table'
+import AdminLayout from '@/layouts/AdminLayout.astro'
+import { listAdminReviews } from '@/server/content-service'
+import type { AdminReviewRow } from '@/types/content'
+import { loginRedirectPath } from '@/lib/astro/guards'
+const currentUser = Astro.locals.user
+if (!currentUser) return Astro.redirect(loginRedirectPath(Astro.url))
+
+const q = Astro.url.searchParams.get('q') ?? undefined
+const rows = await listAdminReviews(q)
+
+const mapped: AdminRow[] = rows.map((row: AdminReviewRow) => ({
+  id: row.id,
+  slug: row.slug,
+  title: row.album.title,
+  subtitle: row.album.artist,
+  status: row.status,
+  score: Number(row.score),
+  coverImage: row.coverImage || row.album.coverImage,
+  updatedAt: row.updatedAt,
+}))
+
+---
+
+<AdminLayout>
+  <div>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="font-display text-3xl font-bold text-signal-ink">音乐管理</h1>
+      <a
+        href="/admin/reviews/new"
+        class="rounded-full bg-signal-ink px-5 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-[#fbf9f5] transition-colors hover:bg-accent-terracotta"
+      >
+        + 新建乐评
+      </a>
+    </div>
+
+    <form method="get" class="mt-6 flex gap-2">
+      <input
+        name="q"
+        value={q}
+        placeholder="搜索专辑或艺人…"
+        class="h-10 w-full max-w-xs rounded-xl border border-signal-border bg-signal-panel-soft px-3.5 text-sm text-signal-ink placeholder:text-signal-dim focus:border-signal-ink focus:outline-none"
+      />
+      <button
+        type="submit"
+        class="h-10 cursor-pointer rounded-xl bg-signal-ink px-4 text-xs font-medium uppercase tracking-[0.16em] text-[#fbf9f5] hover:bg-[#2b2926]"
+      >
+        搜索
+      </button>
+      {
+        q && (
+          <a
+            href="/admin/reviews"
+            class="flex items-center px-2 text-xs font-medium text-signal-muted hover:text-signal-ink"
+          >
+            重置
+          </a>
+        )
+      }
+    </form>
+
+    <div class="mt-6">
+      <AdminTable client:load rows={mapped} type="review" basePath="/admin/reviews" publicBase="/music" />
+    </div>
+  </div>
+</AdminLayout>

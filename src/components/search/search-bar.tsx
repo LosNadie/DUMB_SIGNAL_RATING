@@ -1,11 +1,10 @@
 'use client'
 
 import { Search, X } from 'lucide-react'
-import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 import { cn } from '@/components/ui/cn'
-import type { SearchType } from '@/lib/data/search'
+import type { SearchType } from '@/types/content'
 
 const TYPES: { value: SearchType; label: string }[] = [
   { value: 'all', label: '全部' },
@@ -21,7 +20,6 @@ export function SearchBar({
   initialQuery: string
   initialType: SearchType
 }) {
-  const router = useRouter()
   const [query, setQuery] = useState(initialQuery)
   const [type, setType] = useState<SearchType>(initialType)
 
@@ -35,7 +33,7 @@ export function SearchBar({
     if (nextQ.trim()) params.set('q', nextQ.trim())
     if (nextType !== 'all') params.set('type', nextType)
     const qs = params.toString()
-    router.push(qs ? `/search?${qs}` : '/search')
+    window.location.assign(qs ? `/search?${qs}` : '/search')
   }
 
   return (

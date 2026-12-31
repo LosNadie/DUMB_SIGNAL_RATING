@@ -1,0 +1,183 @@
+---
+import { Disc3, Film, Plus, Tv } from 'lucide-react'
+
+import AdminLayout from '@/layouts/AdminLayout.astro'
+import { toDate } from '@/lib/astro/params'
+import { formatDateTime } from '@/lib/format'
+import * as contentService from '@/server/content-service'
+import type { AdminDashboardData } from '@/types/content'
+import { loginRedirectPath } from '@/lib/astro/guards'
+const currentUser = Astro.locals.user
+if (!currentUser) return Astro.redirect(loginRedirectPath(Astro.url))
+
+const QUICK_ADD = [
+  {
+    href: '/admin/reviews/new',
+    title: '收藏一张专辑',
+    hint: 'Last.fm 曲目拉取 + AI 乐评起草',
+    rule: 'bg-accent-terracotta',
+    dot: 'bg-accent-terracotta',
+    Icon: Disc3,
+  },
+  {
+    href: '/admin/anime/new',
+    title: '收藏一部动漫',
+    hint: 'AniList 番剧元数据自动回填',
+    rule: 'bg-accent-slate',
+    dot: 'bg-accent-slate',
+    Icon: Tv,
+  },
+  {
+    href: '/admin/movies/new',
+    title: '收藏一部电影',
+    hint: 'TMDB 海报、导演与演员导入',
+    rule: 'bg-accent-pine',
+    dot: 'bg-accent-pine',
+    Icon: Film,
+  },
+] as const
+
+/**
+ * Aggregates come from `getAdminDashboard()` in `src/server/content-service.ts`
+ * (contract: `AdminDashboardData` in types/content.ts). Read defensively so the
+ * page renders zeroed counters if the backend export is not present yet.
+ */
+const service = contentService as unknown as {
+  getAdminDashboard?: () => Promise<AdminDashboardData>
+}
+const data: AdminDashboardData = service.getAdminDashboard
+  ? await service.getAdminDashboard()
+  : { reviews: 0, anime: 0, movies: 0, drafts: 0, users: 0, comments: 0, latest: [] }
+
+const stats = [
+  { label: '音乐乐评', value: data.reviews, href: '/admin/reviews', dot: 'bg-accent-terracotta' },
+  { label: '动漫档案', value: data.anime, href: '/admin/anime', dot: 'bg-accent-slate' },
+  { label: '电影笔记', value: data.movies, href: '/admin/movies', dot: 'bg-accent-pine' },
+  { label: '乐评草稿', value: data.drafts, href: '/admin/reviews?status=DRAFT', dot: 'bg-accent-ochre' },
+  { label: '用户', value: data.users, href: null, dot: 'bg-signal-ink' },
+  { label: '评论', value: data.comments, href: null, dot: 'bg-signal-dim' },
+]
+
+---
+
+<AdminLayout>
+  <div>
+    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-signal-border pb-6">
+      <div>
+        <p class="signal-label">Curator Studio</p>
+        <h1 class="mt-1.5 font-display text-3xl font-medium text-signal-ink">快速收录与概览</h1>
+      </div>
+      <p class="text-sm text-signal-muted">一键入库喜欢的专辑、动漫与电影。</p>
+    </div>
+
+    <section class="mt-7 grid gap-4 md:grid-cols-3">
+      {
+        QUICK_ADD.map((item) => {
+          const Icon = item.Icon
+          return (
+            <a
+              href={item.href}
+              class="group overflow-hidden rounded-2xl border border-signal-border bg-signal-panel-soft transition-all duration-300 hover:-translate-y-0.5 hover:border-signal-ink/35 hover:shadow-md"
+            >
+              <div class={`h-[3px] w-full ${item.rule}`} />
+              <div class="flex items-center justify-between gap-4 p-6">
+                <div>
+                  <div class="flex items-center gap-1.5 text-[0.66rem] font-medium uppercase tracking-[0.18em] text-signal-dim">
+                    <Plus className="size-3.5" />
+                    <span>Quick Collect</span>
+                  </div>
+                  <p class="mt-2 font-display text-xl font-medium text-signal-ink group-hover:text-accent-terracotta">
+                    {item.title}
+                  </p>
+                  <p class="mt-1 text-xs text-signal-muted">{item.hint}</p>
+                </div>
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-signal-border bg-signal-bg text-signal-ink transition-colors group-hover:bg-signal-ink group-hover:text-[#fbf9f5]">
+                  <Icon className="size-5" />
+                </span>
+              </div>
+            </a>
+          )
+        })
+      }
+    </section>
+
+    <dl class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      {
+        stats.map((stat) => (
+          <div
+            class={
+              stat.href
+                ? 'rounded-xl border border-signal-border bg-signal-panel-soft p-4 transition-all hover:border-signal-ink/40'
+                : 'rounded-xl border border-signal-border bg-signal-panel-soft p-4'
+            }
+          >
+            {stat.href ? (
+              <a href={stat.href} class="block">
+                <dt class="flex items-center gap-2 text-[0.66rem] font-medium uppercase tracking-[0.16em] text-signal-muted">
+                  <span class={`size-1.5 rounded-full ${stat.dot}`} />
+                  {stat.label}
+                </dt>
+                <dd class="mt-2 font-display text-3xl font-normal tabular-nums text-signal-ink">
+                  {stat.value}
+                </dd>
+              </a>
+            ) : (
+              <>
+                <dt class="flex items-center gap-2 text-[0.66rem] font-medium uppercase tracking-[0.16em] text-signal-muted">
+                  <span class={`size-1.5 rounded-full ${stat.dot}`} />
+                  {stat.label}
+                </dt>
+                <dd class="mt-2 font-display text-3xl font-normal tabular-nums text-signal-ink">
+                  {stat.value}
+                </dd>
+              </>
+            )}
+          </div>
+        ))
+      }
+    </dl>
+
+    <section class="mt-10 rounded-2xl border border-signal-border bg-signal-panel-soft p-6 md:p-7">
+      <div class="flex items-baseline justify-between">
+        <h2 class="signal-label">最近更新的乐评</h2>
+        <a
+          href="/admin/reviews/new"
+          class="text-xs font-medium text-accent-terracotta underline-offset-4 hover:underline"
+        >
+          + 新建乐评
+        </a>
+      </div>
+      <ul class="mt-4 divide-y divide-signal-border">
+        {
+          data.latest.map((review) => {
+            const updatedAt = toDate(review.updatedAt)
+            return (
+              <li>
+                <a
+                  href={`/admin/reviews/${review.id}`}
+                  class="flex items-center justify-between gap-4 py-3.5 transition-colors hover:text-accent-terracotta"
+                >
+                  <span class="truncate text-sm font-medium text-signal-ink">{review.title}</span>
+                  <span class="flex shrink-0 items-center gap-4 text-xs text-signal-dim">
+                    <span>{review.views} 浏览</span>
+                    <span
+                      class={`rounded-full px-2.5 py-0.5 text-[0.64rem] font-medium ${
+                        review.status === 'PUBLISHED'
+                          ? 'bg-accent-pine/12 text-accent-pine'
+                          : 'bg-signal-panel text-signal-muted'
+                      }`}
+                    >
+                      {review.status === 'PUBLISHED' ? '已发布' : '草稿'}
+                    </span>
+                    <time>{updatedAt ? formatDateTime(updatedAt) : ''}</time>
+                  </span>
+                </a>
+              </li>
+            )
+          })
+        }
+        {data.latest.length === 0 && <li class="py-6 text-sm text-signal-dim">还没有内容。</li>}
+      </ul>
+    </section>
+  </div>
+</AdminLayout>

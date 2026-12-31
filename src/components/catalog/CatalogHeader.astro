@@ -1,0 +1,48 @@
+---
+interface Props {
+  title: string
+  description: string
+  count: number
+  averageScore?: number | null
+  unit?: string
+  accent?: 'music' | 'anime' | 'movie'
+}
+
+const { title, description, count, averageScore = null, unit = '部' } = Astro.props
+const showAverage = typeof averageScore === 'number' && Number.isFinite(averageScore)
+---
+
+<header class="pb-7 pt-10 md:pb-9 md:pt-14">
+  <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+    <div>
+      <h1
+        class="chrome-text text-3xl font-semibold tracking-[-0.03em] sm:text-4xl md:text-[2.75rem] md:leading-[1.12]"
+      >
+        {title}
+      </h1>
+      <p class="mt-3 max-w-[54ch] text-[0.9375rem] leading-relaxed text-[#9299a6]">
+        {description}
+      </p>
+    </div>
+
+    <div class="flex items-baseline gap-7 text-[0.875rem]">
+      <div class="flex items-baseline gap-2">
+        <span class="text-[#727986]">收录</span>
+        <span class="text-xl font-medium tabular-nums text-[#eef1f6]">
+          {count}
+          <span class="ml-0.5 text-[0.8125rem] font-normal text-[#727986]">{unit}</span>
+        </span>
+      </div>
+      {
+        showAverage && (
+          <div class="flex items-baseline gap-2">
+            <span class="text-[#727986]">均分</span>
+            <span class="chrome-text text-xl font-semibold tabular-nums">
+              {averageScore!.toFixed(1)}
+            </span>
+          </div>
+        )
+      }
+    </div>
+  </div>
+</header>
