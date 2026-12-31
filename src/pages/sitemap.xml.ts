@@ -28,9 +28,7 @@ export const GET: APIRoute = async () => {
 
   const staticRoutes = [
     { url: `${siteUrl}/`, changeFrequency: 'daily', priority: '1' },
-    { url: `${siteUrl}/music`, changeFrequency: 'daily', priority: '0.9' },
-    { url: `${siteUrl}/anime`, changeFrequency: 'daily', priority: '0.9' },
-    { url: `${siteUrl}/movie`, changeFrequency: 'daily', priority: '0.9' },
+    { url: `${siteUrl}/myside`, changeFrequency: 'daily', priority: '0.9' },
     { url: `${siteUrl}/about`, changeFrequency: 'monthly', priority: '0.3' },
   ]
 

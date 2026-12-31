@@ -1,5 +1,6 @@
 ---
 import { LiquidMetalHero } from '@/components/home/liquid-metal-hero'
+import ChromeBackdrop from '@/components/site/ChromeBackdrop.astro'
 import SiteLayout from '@/layouts/SiteLayout.astro'
 import { websiteJsonLd } from '@/lib/seo/jsonld'
 import { buildPageMeta, SITE_DESCRIPTION } from '@/lib/seo/metadata'
@@ -19,6 +20,9 @@ const meta = {
 <SiteLayout meta={meta} jsonLd={websiteJsonLd()}>
   <section aria-label="DUMB" class="relative h-svh w-full overflow-hidden bg-[#0b0b0d]">
     <h1 class="sr-only">DUMB</h1>
+
+    <ChromeBackdrop tone="hero" />
+
     <div class="absolute inset-0">
       <LiquidMetalHero client:load />
     </div>

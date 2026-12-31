@@ -573,7 +573,7 @@ void main() {
   float mask = smoothstep(-aa, aa, sd);
 
   if (mask <= 0.001) {
-    gl_FragColor = vec4(bg, 1.0);
+    gl_FragColor = vec4(0.0);
     return;
   }
 
@@ -630,7 +630,7 @@ void main() {
   chrome = (chrome * (2.51 * chrome + 0.03)) / (chrome * (2.43 * chrome + 0.59) + 0.14);
   chrome = pow(clamp(chrome, 0.0, 1.0), vec3(0.95));
 
-  gl_FragColor = vec4(mix(bg, chrome, mask), 1.0);
+  gl_FragColor = vec4(mix(bg, chrome, mask) * mask, mask);
 }
 `
 
@@ -735,14 +735,16 @@ export function LiquidMetalHero() {
     if (!canvas || !container) return
 
     const gl2 = canvas.getContext('webgl2', {
-      alpha: false,
+      alpha: true,
+      premultipliedAlpha: true,
       antialias: true,
       powerPreference: 'high-performance',
     })
     const gl: WebGLRenderingContext | null =
       gl2 ??
       canvas.getContext('webgl', {
-        alpha: false,
+        alpha: true,
+        premultipliedAlpha: true,
         antialias: true,
         powerPreference: 'high-performance',
       })
@@ -993,7 +995,7 @@ export function LiquidMetalHero() {
         <canvas
           ref={canvasRef}
           aria-hidden="true"
-          className="block h-full w-full"
+          className="block h-full w-full drop-shadow-[0_34px_60px_rgba(0,0,0,0.62)]"
         />
       )}
     </div>

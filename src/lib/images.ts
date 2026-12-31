@@ -28,4 +28,9 @@ export function coverOrFallback(url: string | null | undefined): string {
   return resolveImageUrl(url)
 }
 
+/** Remote http(s) URLs bypass local image optimization. */
+export function isExternalImageUrl(url: string): boolean {
+  return /^https?:\/\//i.test(url)
+}
+
 export { FALLBACK_COVER }

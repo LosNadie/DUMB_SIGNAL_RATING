@@ -117,6 +117,7 @@ function toCard(row: ReviewRow): ReviewCardItem {
     slug: row.slug,
     title: row.title,
     excerpt: row.excerpt,
+    tracks: row.tracks ?? [],
     coverImage: row.coverImage,
     score: row.score,
     publishedAt: row.publishedAt,

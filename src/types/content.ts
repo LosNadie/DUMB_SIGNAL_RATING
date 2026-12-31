@@ -72,6 +72,7 @@ export interface ReviewCardItem {
   slug: string
   title: string
   excerpt: string | null
+  tracks?: string[]
   coverImage: string | null
   score: number
   publishedAt: DateLike

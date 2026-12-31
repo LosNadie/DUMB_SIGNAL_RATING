@@ -1,5 +1,10 @@
 export const DEFAULT_PAGE_SIZE = 24
 export const MAX_PAGE = 500
+/**
+ * The unified /myside archive renders each shelf continuously instead of
+ * paginated grids, so the whole catalog is fetched in one request.
+ */
+export const DECK_PAGE_SIZE = 200
 
 export interface Pagination {
   page: number

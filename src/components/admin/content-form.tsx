@@ -426,7 +426,7 @@ export function ContentForm({ kind, values }: { kind: ContentKind; values?: Cont
             disabled={pending}
             className="h-11 px-6 sm:h-10 sm:px-5"
           >
-            {pending ? '保存中…' : '发布'}
+            {pending ? '保存中…' : '发布收藏'}
           </Button>
           <Button
             type="submit"
@@ -439,18 +439,18 @@ export function ContentForm({ kind, values }: { kind: ContentKind; values?: Cont
             保存草稿
           </Button>
           {values?.id && <span className="text-xs text-signal-dim">正在编辑 #{values.id}</span>}
-          {error && <span className="text-xs font-medium text-red-600">{error}</span>}
+          {error && <span className="text-xs font-medium text-accent-terracotta">{error}</span>}
         </div>
       </form>
 
       <aside className="space-y-5 lg:sticky lg:top-20 lg:self-start">
         <AiAssist kind={kind} onDraft={applyDraft} />
-        <div className="rounded-2xl border border-signal-ink/12 bg-white p-5 text-xs leading-relaxed text-signal-muted">
-          <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-signal-ink">提示</p>
-          <ul className="mt-2 space-y-1.5">
-            <li>· AI 只会填充表单，不会直接保存。</li>
-            <li>· 正文会在服务端再次清洗，iframe 仅允许 YouTube / B 站。</li>
-            <li>· 保存草稿不会出现在前台。</li>
+        <div className="rounded-2xl border border-signal-border bg-signal-panel-soft p-5 text-xs leading-relaxed text-signal-muted">
+          <p className="signal-label">使用提示</p>
+          <ul className="mt-2.5 space-y-1.5">
+            <li>· 「一键拉取资料」直接抓取官方封面、曲目与元数据并自动压缩为本地 WebP。</li>
+            <li>· 拉取结果仅回填表单，检查或微调后再点击「发布收藏」入库。</li>
+            <li>· 正文会在服务端清洗，iframe 仅允许 YouTube / B 站。</li>
           </ul>
         </div>
       </aside>
@@ -482,14 +482,14 @@ function GenrePicker({
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-signal-ink/15 bg-white p-4">
+    <div className="space-y-3 rounded-xl border border-signal-border bg-signal-panel-soft p-4">
       {selected.map((name) => (
         <input key={name} type="hidden" name="genres" value={name} />
       ))}
       <div className="max-h-56 space-y-3 overflow-y-auto pr-1">
         {groups.map(([group, items]) => (
           <div key={group}>
-            <p className="mb-1.5 text-[0.66rem] font-bold uppercase tracking-[0.16em] text-signal-dim">
+            <p className="mb-1.5 text-[0.66rem] font-medium uppercase tracking-[0.16em] text-signal-dim">
               {GENRE_GROUP_LABELS[group]}
             </p>
             <div className="flex flex-wrap gap-1.5">

@@ -3,14 +3,14 @@
  * Floating liquid-glass primary nav. Pure `.astro` — active state is resolved
  * on the server from `Astro.url.pathname`, so the header ships zero JS.
  */
-const CHROME_NAV = [
-  { href: '/music', label: 'MUSIC' },
-  { href: '/anime', label: 'ANIME' },
-  { href: '/movie', label: 'MOVIE' },
-] as const
+const CHROME_NAV = [{ href: '/myside', label: 'MYSIDE' }] as const
+
+/** The three collection paths feed the one archive page, so they light it up too. */
+const ARCHIVE_PREFIXES = ['/myside', '/music', '/anime', '/movie'] as const
 
 const pathname = Astro.url.pathname
-const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
+const isActive = (_href: string) =>
+  ARCHIVE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
 ---
 
 <header
