@@ -1,31 +1,21 @@
-import { NextResponse, type NextRequest } from 'next/server'
-
-import { SESSION_COOKIE, isEditorRole, verifySession } from '@/lib/auth/jwt'
+import { defineMiddleware } from 'astro:middleware'
 
 /**
- * Edge-safe gate for /admin and /profile.
+ * Astro middleware entry (replaces the legacy Next.js `next/server` middleware,
+ * which Astro tried to bundle and could not resolve).
  *
- * Only the JWT signature is checked here (no database access). The admin
- * layout and every admin server action re-validate the account against the
- * database, so a stale token cannot grant access on its own.
+ * ROUND 2 / BACKEND (Glm) — implement the real gate here:
+ *   1. read the `dumb_session` cookie, `verifySession()` (JWT HS256), then
+ *      re-check the user row in SQLite (`status === 'ENABLED'`) and fill
+ *      `locals.user` with the full `SessionUser`;
+ *   2. redirect unauthenticated requests for `/admin/*` and `/profile`
+ *      to `/login?next=<path+search>`;
+ *   3. redirect non-editor sessions away from `/admin/*`.
+ *
+ * Round 1 (scaffold) intentionally keeps this pass-through so `astro build`
+ * and `astro dev` work before the database layer exists.
  */
-export async function middleware(request: NextRequest) {
-  const { pathname, search } = request.nextUrl
-  const session = await verifySession(request.cookies.get(SESSION_COOKIE)?.value)
-
-  if (!session) {
-    const loginUrl = new URL('/login', request.url)
-    loginUrl.searchParams.set('next', `${pathname}${search}`)
-    return NextResponse.redirect(loginUrl)
-  }
-
-  if (pathname.startsWith('/admin') && !isEditorRole(session.role)) {
-    return NextResponse.redirect(new URL('/', request.url))
-  }
-
-  return NextResponse.next()
-}
-
-export const config = {
-  matcher: ['/admin/:path*', '/profile'],
-}
+export const onRequest = defineMiddleware(async (context, next) => {
+  context.locals.user = null
+  return next()
+})

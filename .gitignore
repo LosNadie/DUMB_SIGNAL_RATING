@@ -16,7 +16,9 @@
 /playwright-report
 /blob-report
 
-# next.js
+# astro
+/.astro/
+/dist/
 /.next/
 /out/
 
@@ -45,10 +47,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# prisma generated client
+# prisma generated client (legacy, removed with Prisma in the Astro rewrite)
 /src/generated/
 
-# uploaded media (dev only; production uses a docker volume)
+# uploaded media + sqlite database (all persistent state lives in data/)
 /public/uploads/
 /data/
 

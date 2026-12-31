@@ -1,31 +1,30 @@
 {
+  "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
-    "target": "ES2022",
-    "lib": ["dom", "dom.iterable", "esnext"],
-    "allowJs": false,
-    "skipLibCheck": true,
-    "strict": true,
-    "noEmit": true,
-    "esModuleInterop": true,
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "resolveJsonModule": true,
-    "isolatedModules": true,
-    "jsx": "preserve",
-    "incremental": true,
-    "plugins": [{ "name": "next" }],
+    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
-    }
+    },
+    "jsx": "react-jsx",
+    "jsxImportSource": "react",
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true
   },
-  "include": ["next-env.d.ts", "src/**/*.ts", "src/**/*.tsx", ".next/types/**/*.ts"],
+  "include": [".astro/types.d.ts", "src/**/*"],
+  "_comment": "Round 1 keeps the unmigrated Next.js files out of the type check. Round 2 (Astro migration) must delete this exclude list (and this _comment) once src/app, src/actions, src/components, src/server, src/lib/data, src/lib/prisma.ts and src/lib/auth/session.ts are gone or rewritten; src/pages, src/layouts and the Astro src/middleware.ts are already covered by include.",
   "exclude": [
     "node_modules",
-    "dumb-frontend",
-    "dumb-backend",
-    ".scaffold-tmp",
-    "scripts",
+    "dist",
+    "tests",
     "prisma",
-    "tests"
+    "scripts",
+    "src/app",
+    "src/actions",
+    "src/components",
+    "src/server",
+    "src/lib/data",
+    "src/lib/prisma.ts",
+    "src/lib/auth/session.ts"
   ]
 }
