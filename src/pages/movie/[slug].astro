@@ -78,9 +78,9 @@ if (!movie) {
           image: movie.coverImage || movie.backgroundImage,
           director: movie.director,
           actors: movie.actors,
-          releaseDate: movie.releaseDate,
+          releaseDate: toDate(movie.releaseDate),
           genres: movie.genres.map((genre: GenreDto) => genre.name),
-          publishedAt: movie.publishedAt,
+          publishedAt: toDate(movie.publishedAt),
         }),
         breadcrumbJsonLd([
           { name: '首页', path: '/' },
