@@ -71,9 +71,9 @@ if (!anime) {
           score: Number(anime.score),
           image: anime.coverImage || anime.backgroundImage,
           studio: anime.studio,
-          releaseDate: anime.releaseDate,
+          releaseDate: toDate(anime.releaseDate),
           genres: anime.genres.map((genre: GenreDto) => genre.name),
-          publishedAt: anime.publishedAt,
+          publishedAt: toDate(anime.publishedAt),
         }),
         breadcrumbJsonLd([
           { name: '首页', path: '/' },
