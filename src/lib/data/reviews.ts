@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, exists, not, or, sql } from 'drizzle-orm'
 
-import { db } from '@/db'
+import { db, type AppDatabase } from '@/db'
 import { albumGenres, albums, animeGenres, anime, genres, movieGenres, movie, reviews } from '@/db/schema'
 import { buildPaginated, type Paginated } from '@/lib/pagination'
 import type { ListFilters } from '@/lib/search-params'
@@ -27,17 +27,31 @@ function reviewGenreCondition(slug: string) {
   )
 }
 
+function reviewTextCondition(q: string) {
+  // The main query runs on `reviews` alone (no albums JOIN), so album/artist
+  // matches must go through an EXISTS subquery — same pattern as the genre
+  // filter below. Otherwise SQLite throws `no such column: reviews.artist`.
+  return or(
+    containsIgnoreCase(reviews.title, q),
+    exists(
+      db
+        .select({ one: sql`1` })
+        .from(albums)
+        .where(
+          and(
+            eq(albums.id, reviews.albumId),
+            or(containsIgnoreCase(albums.title, q), containsIgnoreCase(albums.artist, q)),
+          ),
+        ),
+    ),
+  )!
+}
+
 function reviewWhere(filters: ListFilters) {
   const conditions = [publishedReview]
 
   if (filters.q) {
-    conditions.push(
-      or(
-        containsIgnoreCase(reviews.title, filters.q),
-        containsIgnoreCase(albums.title, filters.q),
-        containsIgnoreCase(albums.artist, filters.q),
-      )!,
-    )
+    conditions.push(reviewTextCondition(filters.q))
   }
   if (filters.genre) {
     conditions.push(reviewGenreCondition(filters.genre))
@@ -128,11 +142,14 @@ function toDetail(row: ReviewRow): ReviewDetail {
   }
 }
 
-export async function listReviews(filters: ListFilters): Promise<Paginated<ReviewCardItem>> {
+export async function listReviews(
+  filters: ListFilters,
+  database: AppDatabase = db,
+): Promise<Paginated<ReviewCardItem>> {
   const where = reviewWhere(filters)
 
   const [rows, total] = await Promise.all([
-    db.query.reviews.findMany({
+    database.query.reviews.findMany({
       where,
       orderBy: orderFor(filters, {
         score: reviews.score,
@@ -143,7 +160,7 @@ export async function listReviews(filters: ListFilters): Promise<Paginated<Revie
       offset: (filters.page - 1) * filters.pageSize,
       with: albumWithGenres(),
     }),
-    db.$count(reviews, where),
+    database.$count(reviews, where),
   ])
 
   return buildPaginated(

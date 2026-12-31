@@ -7,6 +7,8 @@ import { ensureSchema } from '@/db'
 import { schema } from '@/db/schema'
 import { albums, anime, comments, genres, movie, reviews, users } from '@/db/schema'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
+import { listReviews } from '@/lib/data/reviews'
+import { parseListFilters } from '@/lib/search-params'
 
 /**
  * SQLite data-layer tests. All ORM assertions run against an in-memory
@@ -228,6 +230,82 @@ describe('db schema', () => {
     await expect(
       orm.insert(comments).values({ userId, content: 'bad', animeId: null, movieId: null, reviewId: null }),
     ).rejects.toThrow(/CHECK|one_target/i)
+  })
+
+  it('listReviews({ q }) searches review title / album title / artist without a JOIN crash (Blocker #2 regression)', async () => {
+    const userId = (
+      await orm
+        .insert(users)
+        .values({ username: 'q-user', email: 'q@dumb.com', passwordHash: 'x', role: 'ADMIN', status: 'ENABLED' })
+        .returning({ id: users.id })
+    )[0].id
+
+    const makeAlbum = (title: string, artist: string) =>
+      orm.insert(albums).values({ title, artist, updatedAt: new Date() }).returning({ id: albums.id }).then((r) => r[0].id)
+
+    const oklouAlbum = await makeAlbum('choke enough', 'Oklou')
+    const radioheadAlbum = await makeAlbum('In Rainbows', 'Radiohead')
+    const plainAlbum = await makeAlbum('Self Titled', 'Nobody Known')
+
+    await orm.insert(reviews).values([
+      {
+        slug: 'q-oklou',
+        albumId: oklouAlbum,
+        authorId: userId,
+        title: 'Oklou - choke enough',
+        contentHtml: '<p>x</p>',
+        score: 9.3,
+        status: 'PUBLISHED',
+        publishedAt: new Date('2025-02-14'),
+        updatedAt: new Date(),
+      },
+      {
+        slug: 'q-radiohead',
+        albumId: radioheadAlbum,
+        authorId: userId,
+        title: 'Radiohead - In Rainbows',
+        contentHtml: '<p>x</p>',
+        score: 9.5,
+        status: 'PUBLISHED',
+        publishedAt: new Date('2025-03-01'),
+        updatedAt: new Date(),
+      },
+      {
+        slug: 'q-plain',
+        albumId: plainAlbum,
+        authorId: userId,
+        title: 'Nobody Known - Self Titled',
+        contentHtml: '<p>x</p>',
+        score: 7,
+        status: 'PUBLISHED',
+        publishedAt: new Date('2025-04-01'),
+        updatedAt: new Date(),
+      },
+    ])
+
+    const filters = (q: string) =>
+      parseListFilters({ q, page: '1' }, { pageSize: 24 })
+
+    // by artist name (album column — the one that crashed before the fix)
+    const byArtist = await listReviews(filters('oklou'), orm)
+    expect(byArtist.total).toBe(1)
+    expect(byArtist.items[0]?.slug).toBe('q-oklou')
+    expect(byArtist.items[0]?.album.artist).toBe('Oklou')
+
+    // by album title
+    const byAlbumTitle = await listReviews(filters('In Rainbows'), orm)
+    expect(byAlbumTitle.total).toBe(1)
+    expect(byAlbumTitle.items[0]?.slug).toBe('q-radiohead')
+
+    // by review title
+    const byReviewTitle = await listReviews(filters('choke enough'), orm)
+    expect(byReviewTitle.total).toBe(1)
+    expect(byReviewTitle.items[0]?.slug).toBe('q-oklou')
+
+    // no match → empty page, still no crash
+    const noMatch = await listReviews(filters('完全不存在的关键词'), orm)
+    expect(noMatch.total).toBe(0)
+    expect(noMatch.items).toEqual([])
   })
 })
 
